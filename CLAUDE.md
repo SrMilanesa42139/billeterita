@@ -9,6 +9,12 @@ Fuentes de verdad: `Especificacion_App_Mis_Gastos.pdf` (datos y cálculos, manda
 - Sin inflación, sin ajuste salarial, sin suba proyectada del dólar: la proyección es nominal.
 - Dólar del mes: automático con dolarapi.com (`/v1/dolares/{tipo}`, por defecto `bolsa` = MEP) **y** editable a mano. Un valor cargado a mano no se pisa salvo «Actualizar ahora». Campo `fuente` ('manual' | 'auto') en `dolar_mensual`.
 - Cuentas por defecto genéricas («Caja de ahorro Banco 1/2»); el usuario las renombra.
+- **Cambios pedidos por el usuario respecto de la especificación:**
+  - Descubierto por cuenta (`cuentas.limite_descubierto`): avisa sin bloquear; el saldo negativo resta del total.
+  - Débito automático en tarjeta (`compras_tarjeta.debito_automatico`, `fin`): mismo monto todos los meses, sin fin.
+  - R6 arrastra lo no pagado: `falta = saldo anterior (cuotas − pagos de meses previos desde mes_inicio) + cuotas del mes − pagado`. Antes cada mes se miraba solo.
+  - «Cuota debitada»: atajo que crea un traslado «Pago de tarjeta» (resumen o cuota de una compra con `traslados.compra_id`), desde la cuenta fija `tarjetas.cuenta_debito_id`, siempre con confirmación.
+- Cambios con columnas nuevas: primero correr la migración en Supabase, después publicar.
 
 ## Arquitectura
 - `src/domain/` — motor de cálculo **puro** (sin React ni red). Recibe los datos crudos y `hoy` como parámetro; nunca lee el reloj. Reglas R1–R13 de la especificación: `dolar.ts` (R1), `movimientos.ts` (R2), `tarjetas.ts` (R3, R6), `traslados.ts` (R4), `saldos.ts` (R5), `resumen.ts` (R7, R8), `fijos.ts` (R9), `proyeccion.ts` (R10), `metas.ts` (R11), `validaciones.ts` (R12), `dinero.ts` (R13 + formato es-AR). `calcularTodo(datos, hoy)` en `index.ts`.

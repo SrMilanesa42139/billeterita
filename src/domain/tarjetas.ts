@@ -1,6 +1,6 @@
 import type { Contexto } from './contexto';
 import type { CompraTarjeta, Fecha, Mes, Tarjeta } from './tipos';
-import { dia, mes, mesesEntre, sumarMeses } from './fechas';
+import { dia, mes, mesesEntre, rangoMeses, sumarMeses } from './fechas';
 import { r2, sumar } from './dinero';
 import { infoTraslado } from './traslados';
 
@@ -110,22 +110,43 @@ export function cuotasPorTarjeta(ctx: Contexto, m: Mes, dolar: (m: Mes) => numbe
 
 export interface TarjetaDelMes {
   tarjeta: Tarjeta;
+  /** Cuotas y débitos que vencen este mes (en pesos; USD con dólar hoy). */
   cuotas: number;
+  /** Lo que quedó sin pagar de los resúmenes anteriores (desde mes_inicio). Negativo = pagaste de más. */
+  saldoAnterior: number;
+  /** Lo pagado este mes (traslados hacia la tarjeta). */
   pagado: number;
+  /** Lo que falta pagar: saldo anterior + cuotas del mes − pagado (mínimo 0). */
   falta: number;
   ultimoPago: Fecha | null;
 }
 
-/** R6 · Tarjetas este mes: cuotas del mes actual (USD con dólar hoy) vs. pagos (traslados hacia la tarjeta). */
+/**
+ * R6 · Tarjetas este mes: cuotas del mes actual (USD con dólar hoy) vs. pagos (traslados hacia la tarjeta).
+ * Cambio pedido por el usuario respecto de la especificación: lo que no se pagó en meses anteriores
+ * (por ejemplo, si se pagó el mínimo) se arrastra como «saldo anterior».
+ */
 export function tarjetasDelMes(ctx: Contexto): TarjetaDelMes[] {
   const cuotas = cuotasPorTarjeta(ctx, ctx.mesActual, () => ctx.dolarHoy);
+  const anteriores = new Map<string, number[]>();
+  for (const m of rangoMeses(ctx.mesInicio, sumarMeses(ctx.mesActual, -1))) {
+    for (const [t, v] of cuotasPorTarjeta(ctx, m)) anteriores.set(t, [...(anteriores.get(t) ?? []), v]);
+  }
   return ctx.tarjetas
-    .filter((t) => !t.archivada || (cuotas.get(t.id) ?? 0) > 0)
     .map((t) => {
-      const pagos = ctx.traslados.filter((tr) => tr.hacia_tarjeta_id === t.id && mes(tr.fecha) === ctx.mesActual);
+      const hacia = ctx.traslados.filter((tr) => tr.hacia_tarjeta_id === t.id);
+      const pagos = hacia.filter((tr) => mes(tr.fecha) === ctx.mesActual);
+      const pagosAntes = hacia.filter((tr) => ctx.enPeriodo(mes(tr.fecha)) && mes(tr.fecha) < ctx.mesActual);
       const pagado = sumar(pagos.map((tr) => infoTraslado(tr, ctx).valorPesos));
+      const saldoAnterior = sumar([...(anteriores.get(t.id) ?? []), ...pagosAntes.map((tr) => -infoTraslado(tr, ctx).valorPesos)]);
       const c = r2(cuotas.get(t.id) ?? 0);
       const ultimoPago = pagos.reduce<Fecha | null>((u, p) => (!u || p.fecha > u ? p.fecha : u), null);
-      return { tarjeta: t, cuotas: c, pagado, falta: Math.max(0, r2(c - pagado)), ultimoPago };
-    });
+      return { tarjeta: t, cuotas: c, saldoAnterior, pagado, falta: Math.max(0, sumar([saldoAnterior, c, -pagado])), ultimoPago };
+    })
+    .filter((x) => !x.tarjeta.archivada || x.cuotas > 0 || x.falta > 0);
+}
+
+/** Lo pagado de la cuota de una compra puntual en el mes M («Cuota debitada» de esa compra). */
+export function pagadoDeCompra(ctx: Contexto, compraId: string, m: Mes = ctx.mesActual): number {
+  return sumar(ctx.traslados.filter((tr) => tr.compra_id === compraId && mes(tr.fecha) === m).map((tr) => infoTraslado(tr, ctx).valorPesos));
 }

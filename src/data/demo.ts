@@ -5,6 +5,8 @@ import type { Categoria, CompraTarjeta, Cuenta, Datos, Fijo, Meta, Movimiento, T
 import { sumarMeses, mes as mesDe } from '../domain/fechas';
 import { categoriasIniciales, cuentasIniciales, tarjetasIniciales } from './iniciales';
 import { nuevoId } from './acciones';
+import { crearContexto } from '../domain/contexto';
+import { cuotasPorTarjeta } from '../domain/tarjetas';
 
 export function datosDemo(hoy: string): Datos {
   const actual = mesDe(hoy);
@@ -19,6 +21,7 @@ export function datosDemo(hoy: string): Datos {
   const cta = (n: string) => cuentas.find((c) => c.nombre === n)!;
   const [visa, master] = tarjetas;
   const [b1, b2, efectivo, mp, usdEf, cajaUsd, pf] = cuentas;
+  visa.cuenta_debito_id = b1.id;
 
   const dolar_mensual: DolarMensual[] = [1480, 1520, 1565, 1578].map((valor, i) => ({
     id: nuevoId(), mes: sumarMeses(inicio, i), valor, fuente: 'manual',
@@ -85,8 +88,18 @@ export function datosDemo(hoy: string): Datos {
     { id: nuevoId(), nombre: 'Cambiar el auto', cuenta_id: cajaUsd.id, moneda: 'USD', objetivo: 5000, fecha_limite: `${anio + 1}-12-31` },
   ];
 
-  return {
+  const datos: Datos = {
     ajustes: { id: nuevoId(), mes_inicio: inicio, meses_promedio: 3, nombre: null, dolar_auto: false, tipo_dolar: 'bolsa' },
     categorias, cuentas, tarjetas, dolar_mensual, movimientos, compras_tarjeta, traslados, fijos, metas,
   };
+  // Los resúmenes de los meses anteriores se pagaron completos (si no, quedaría «saldo anterior»).
+  const ctx = crearContexto(datos, hoy);
+  for (let i = 0; i < 3; i++) {
+    const m = sumarMeses(inicio, i);
+    for (const [tarjetaId, total] of cuotasPorTarjeta(ctx, m)) {
+      const t = tarjetas.find((x) => x.id === tarjetaId)!;
+      tr(dia(m, 9), b1, null, t, Math.round(total * 100) / 100, null, `Resumen ${t.nombre}`);
+    }
+  }
+  return datos;
 }

@@ -51,6 +51,8 @@ export interface Cuenta extends Base {
 export interface Tarjeta extends Base {
   nombre: string;
   dia_cierre: number | null;
+  /** Cuenta fija de la que se debita el resumen («Cuota debitada»). */
+  cuenta_debito_id?: string | null;
   orden: number;
   archivada: boolean;
 }
@@ -91,6 +93,8 @@ export interface Traslado extends Base {
   hacia_tarjeta_id: string | null;
   sale: number;
   entra: number | null;
+  /** Si es el pago de la cuota de una compra puntual. */
+  compra_id?: string | null;
   descripcion?: string | null;
 }
 

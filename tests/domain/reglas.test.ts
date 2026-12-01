@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  calcularTodo, crearContexto, infoCompra, infoTraslado, caeEn, valorFijo, entraSugerido, validarCompra,
+  calcularTodo, crearContexto, infoCompra, infoTraslado, caeEn, valorFijo, entraSugerido, validarCompra, pagadoDeCompra,
   validarTraslado, validarMovimiento, fmtMes, teAlcanza,
 } from '../../src/domain';
 import { armar, conDolarEjemplo, HOY } from './ayuda';
@@ -140,16 +140,54 @@ describe('R6 · tarjetas este mes', () => {
     e.a.compra('2026-08-14', e.visa, e.hogar, 1140000, 12);
     e.a.compra('2026-10-05', e.visa, e.tecno, 900000, 6);
     e.a.compra('2026-09-28', e.master, e.ropa, 180000, 3);
+    // Resúmenes de sep y oct pagados completos.
+    e.a.traslado('2026-09-10', e.b1, e.visa, 95000);
+    e.a.traslado('2026-10-10', e.b1, e.visa, 95000);
     e.a.traslado('2026-11-09', e.b1, e.visa, 200000);
     const r = calcularTodo(e.a.datos, HOY);
     const visa = r.tarjetasMes.find((t) => t.tarjeta.id === e.visa.id)!;
     expect(visa.cuotas).toBe(245000);
+    expect(visa.saldoAnterior).toBe(0);
     expect(visa.pagado).toBe(200000);
     expect(visa.falta).toBe(45000);
     expect(visa.ultimoPago).toBe('2026-11-09');
     const mc = r.tarjetasMes.find((t) => t.tarjeta.id === e.master.id)!;
     expect(mc.cuotas).toBe(60000);
     expect(mc.falta).toBe(60000);
+  });
+
+  it('lo que no se pagó (por ejemplo, el mínimo) pasa como saldo anterior', () => {
+    const e = escenario();
+    e.a.compra('2026-08-14', e.visa, e.hogar, 1140000, 12); // 95.000 por mes desde sep
+    e.a.traslado('2026-09-10', e.b1, e.visa, 95000); // sep: pagado completo
+    e.a.traslado('2026-10-10', e.b1, e.visa, 20000); // oct: pagó el mínimo → quedan 75.000
+    const r = calcularTodo(e.a.datos, HOY);
+    const visa = r.tarjetasMes.find((t) => t.tarjeta.id === e.visa.id)!;
+    expect(visa.saldoAnterior).toBe(75000);
+    expect(visa.cuotas).toBe(95000);
+    expect(visa.falta).toBe(170000);
+  });
+
+  it('pagar de más deja saldo a favor para el mes siguiente', () => {
+    const e = escenario();
+    e.a.compra('2026-08-14', e.visa, e.hogar, 1140000, 12);
+    e.a.traslado('2026-09-10', e.b1, e.visa, 95000);
+    e.a.traslado('2026-10-10', e.b1, e.visa, 120000); // 25.000 de más
+    const visa = calcularTodo(e.a.datos, HOY).tarjetasMes.find((t) => t.tarjeta.id === e.visa.id)!;
+    expect(visa.saldoAnterior).toBe(-25000);
+    expect(visa.falta).toBe(70000);
+  });
+
+  it('cuota debitada de una compra puntual', () => {
+    const e = escenario();
+    const heladera = e.a.compra('2026-11-14', e.visa, e.hogar, 1140000, 12); // primera cuota: dic
+    const otra = e.a.compra('2026-11-15', e.visa, e.tecno, 300000, 3);
+    const pago = e.a.traslado('2026-11-20', e.b1, e.visa, 95000);
+    pago.compra_id = heladera.id;
+    const ctx = crearContexto(e.a.datos, HOY);
+    expect(pagadoDeCompra(ctx, heladera.id)).toBe(95000);
+    expect(pagadoDeCompra(ctx, otra.id)).toBe(0);
+    expect(pagadoDeCompra(ctx, heladera.id, '2026-12-01')).toBe(0);
   });
 });
 

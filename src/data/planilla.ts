@@ -92,6 +92,8 @@ export function planillaADatos(wb: ExcelJS.Workbook): ResultadoPlanilla {
   const catPorNombre = new Map<string, Categoria>();
   const ctaPorNombre = new Map<string, Cuenta>();
   const tarjPorNombre = new Map<string, Tarjeta>();
+  // Columna M: cuenta de la que se debita cada tarjeta (solo en los Excel exportados por la app).
+  const debitoDe: [Tarjeta, string][] = [];
 
   // ---------- Configuración ----------
   const conf = hoja('Configuración');
@@ -141,6 +143,8 @@ export function planillaADatos(wb: ExcelJS.Workbook): ResultadoPlanilla {
         const t: Tarjeta = { id: uuid(), nombre: tj, dia_cierre: cierre ? Math.round(cierre) : null, orden: datos.tarjetas.length, archivada: false };
         datos.tarjetas.push(t);
         tarjPorNombre.set(clave(tj), t);
+        const deb = texto(row.getCell('M').value);
+        if (deb) debitoDe.push([t, deb]);
       }
       const mesDolar = fecha(row.getCell('N').value);
       const dolar = numero(row.getCell('O').value);
@@ -150,6 +154,8 @@ export function planillaADatos(wb: ExcelJS.Workbook): ResultadoPlanilla {
       }
     }
   }
+
+  for (const [t, nombre] of debitoDe) t.cuenta_debito_id = ctaPorNombre.get(clave(nombre).replace(/\s+/g, ' '))?.id ?? null;
 
   const cat = (nombre: string, fila: string): Categoria | undefined => {
     const c = catPorNombre.get(clave(nombre));

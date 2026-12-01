@@ -97,7 +97,7 @@ export async function crearExcel(d: Datos, hoy = hoyLocal()): Promise<ArrayBuffe
   conf.getCell('K11').value = 'Tarjetas de crédito';
   conf.getCell('N11').value = 'Dólar por mes';
   const h12 = conf.getRow(12);
-  ['', 'Ingreso', '', 'Gasto', '', 'Cuenta', 'Tipo', 'Moneda', 'Saldo al empezar', 'Límite descubierto', 'Tarjeta', 'Día de cierre', '', 'Mes', 'Dólar'].forEach((t, i) => {
+  ['', 'Ingreso', '', 'Gasto', '', 'Cuenta', 'Tipo', 'Moneda', 'Saldo al empezar', 'Límite descubierto', 'Tarjeta', 'Día de cierre', 'Se debita de', 'Mes', 'Dólar'].forEach((t, i) => {
     if (t) {
       h12.getCell(i + 1).value = t;
       h12.getCell(i + 1).font = { bold: true };
@@ -118,6 +118,7 @@ export async function crearExcel(d: Datos, hoy = hoyLocal()): Promise<ArrayBuffe
   vivas(x.tarjetas).sort((a, b) => a.orden - b.orden).forEach((t, i) => {
     conf.getCell(13 + i, 11).value = t.nombre;
     conf.getCell(13 + i, 12).value = t.dia_cierre;
+    conf.getCell(13 + i, 13).value = nombreCta(t.cuenta_debito_id ?? null) || null;
   });
   [...x.dolar_mensual].sort((a, b) => (a.mes < b.mes ? -1 : 1)).forEach((dm, i) => {
     conf.getCell(13 + i, 14).value = fechaExcel(dm.mes);

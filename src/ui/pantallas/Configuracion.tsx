@@ -114,7 +114,7 @@ export function Configuracion() {
 
       {editCuenta && <EditorCuenta cuenta={editCuenta} usada={usos.cuenta(editCuenta.id)} existe={ctx.cuenta.has(editCuenta.id)} onCerrar={() => setEditCuenta(null)} />}
       {editCat && <EditorCategoria cat={editCat} usada={usos.categoria(editCat.id)} existe={ctx.categoria.has(editCat.id)} hermanas={ctx.categorias.filter((c) => c.tipo === editCat.tipo)} onCerrar={() => setEditCat(null)} />}
-      {editTarjeta && <EditorTarjeta tarjeta={editTarjeta} usada={usos.tarjeta(editTarjeta.id)} existe={ctx.tarjeta.has(editTarjeta.id)} onCerrar={() => setEditTarjeta(null)} />}
+      {editTarjeta && <EditorTarjeta tarjeta={editTarjeta} cuentas={ctx.cuentas} usada={usos.tarjeta(editTarjeta.id)} existe={ctx.tarjeta.has(editTarjeta.id)} onCerrar={() => setEditTarjeta(null)} />}
       {editDolar && <EditorDolar dolar={editDolar} existe={ctx.dolares.some((d) => d.id === editDolar.id)} otros={ctx.dolares} onCerrar={() => setEditDolar(null)} />}
     </Pantalla>
   );
@@ -348,7 +348,7 @@ function EditorCategoria({ cat, usada, existe, hermanas, onCerrar }: { cat: Cate
   );
 }
 
-function EditorTarjeta({ tarjeta, usada, existe, onCerrar }: { tarjeta: TTarjeta; usada: boolean; existe: boolean; onCerrar: () => void }) {
+function EditorTarjeta({ tarjeta, usada, existe, onCerrar, cuentas }: { tarjeta: TTarjeta; usada: boolean; existe: boolean; onCerrar: () => void; cuentas: Cuenta[] }) {
   const [t, setT] = useState(tarjeta);
   const [errores, setErrores] = useState<string[]>([]);
   const avisar = useAvisar();
@@ -370,6 +370,19 @@ function EditorTarjeta({ tarjeta, usada, existe, onCerrar }: { tarjeta: TTarjeta
         </Campo>
       </div>
       <p className="mt-2 text-[12.5px] text-texto2">Compras hasta el día de cierre: 1ª cuota el mes siguiente. Después: a los dos meses.</p>
+      <Campo etiqueta="Se debita de" ayuda="La cuenta que usa «Cuota debitada». Igual te pide confirmar cada vez." className="mt-3">
+        {(id) => (
+          <Select id={id} value={t.cuenta_debito_id ?? ''} onChange={(e) => setT({ ...t, cuenta_debito_id: e.target.value || null })}>
+            <option value="">Elegir cada vez</option>
+            {cuentas.filter((c) => !c.archivada || c.id === t.cuenta_debito_id).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+                {c.moneda === 'USD' ? ' (US$)' : ''}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Campo>
       <PieEditor
         existe={existe}
         usada={usada}

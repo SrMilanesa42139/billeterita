@@ -1,15 +1,24 @@
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { CreditCard, Plus } from 'lucide-react';
+import { Check, CreditCard, Plus } from 'lucide-react';
 import { useApp } from '../estado';
 import { BotonIcono, Chip, Etiqueta, Pantalla, Tarjeta, Vacio } from '../componentes';
-import { fmtARS, fmtFecha, fmtMes, fmtMonto } from '../../domain/dinero';
+import { fmtARS, fmtFecha, fmtMes, fmtMesLargo, fmtMonto } from '../../domain/dinero';
+import { cuotaEnMes, pagadoDeCompra } from '../../domain/tarjetas';
+import { HojaCuotaDebitada } from '../HojaCuotaDebitada';
+import type { CompraTarjeta } from '../../domain/tipos';
+import type { InfoCompra } from '../../domain/tarjetas';
 
 export function TarjetasPantalla() {
   const { calc } = useApp();
-  const { ctx, compras } = calc;
+  const { ctx, compras, tarjetasMes } = calc;
+  const [pagar, setPagar] = useState<{ tarjeta: string; compra?: string } | null>(null);
+  const tarjetaAPagar = pagar ? ctx.tarjeta.get(pagar.tarjeta) : undefined;
+  const nombreMes = fmtMesLargo(ctx.mesActual, true).toLowerCase();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const filtro = params.get('tarjeta') ?? '';
+  const resumenes = tarjetasMes.filter((t) => !filtro || t.tarjeta.id === filtro);
   const estado = params.get('estado') ?? 'en_curso';
   const set = (k: string, v: string) => {
     const p = new URLSearchParams(params);
@@ -57,6 +66,33 @@ export function TarjetasPantalla() {
           </p>
         )}
       </Tarjeta>
+      {resumenes.some((t) => t.cuotas > 0 || t.falta > 0) && (
+        <Tarjeta titulo={`Resúmenes de ${nombreMes}`} className="mb-[14px]">
+          <div className="flex flex-col divide-y divide-borde">
+            {resumenes.filter((t) => t.cuotas > 0 || t.falta > 0).map((t) => (
+              <div key={t.tarjeta.id} className="flex items-center gap-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-semibold">{t.tarjeta.nombre}</p>
+                  <p className="text-[12.5px] text-texto2">
+                    Cuotas {fmtARS(t.cuotas)}
+                    {t.saldoAnterior > 0 ? ` + saldo anterior ${fmtARS(t.saldoAnterior)}` : ''}
+                    {t.pagado > 0 ? ` · pagaste ${fmtARS(t.pagado)}` : ''}
+                  </p>
+                </div>
+                {t.falta > 0 ? (
+                  <button type="button" onClick={() => setPagar({ tarjeta: t.tarjeta.id })} className="min-h-10 shrink-0 rounded-full bg-primario px-3.5 text-[13px] font-bold text-white active:scale-95">
+                    Cuota debitada · {fmtARS(t.falta)}
+                  </button>
+                ) : (
+                  <Etiqueta tono="ingreso">
+                    <Check size={12} aria-hidden /> Pagado
+                  </Etiqueta>
+                )}
+              </div>
+            ))}
+          </div>
+        </Tarjeta>
+      )}
       <div className="mb-3 flex gap-2">
         {([['en_curso', 'En curso'], ['pagada', 'Pagadas'], ['todas', 'Todas']] as const).map(([v, t]) => (
           <Chip key={v} activo={estado === v} onClick={() => set('estado', v)}>
@@ -132,10 +168,40 @@ export function TarjetasPantalla() {
                 </dl>
                 )}
               </button>
+              <CuotaDelMes c={c} info={info} onPagar={() => setPagar({ tarjeta: c.tarjeta_id, compra: c.id })} />
             </Tarjeta>
           ))}
         </div>
       )}
+      {tarjetaAPagar && <HojaCuotaDebitada tarjeta={tarjetaAPagar} compraId={pagar?.compra} onCerrar={() => setPagar(null)} />}
     </Pantalla>
+  );
+}
+
+/** Estado de la cuota de este mes de una compra y botón «Cuota debitada». */
+function CuotaDelMes({ c, info, onPagar }: { c: CompraTarjeta; info: InfoCompra; onPagar: () => void }) {
+  const { calc } = useApp();
+  const { ctx, tarjetasMes } = calc;
+  const cuota = cuotaEnMes(c, info, ctx.mesActual, () => ctx.dolarHoy);
+  if (cuota <= 0) return null;
+  const pagado = pagadoDeCompra(ctx, c.id);
+  const resumenPago = (tarjetasMes.find((t) => t.tarjeta.id === c.tarjeta_id)?.falta ?? 1) === 0;
+  const debitada = pagado >= cuota - 0.005 || resumenPago;
+  const mesNombre = fmtMesLargo(ctx.mesActual, true).toLowerCase();
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-borde px-4 py-2.5">
+      <span className="text-[13px] text-texto2">
+        Cuota de {mesNombre}: <b className="text-texto tabular">{fmtARS(cuota)}</b>
+      </span>
+      {debitada ? (
+        <Etiqueta tono="ingreso">
+          <Check size={12} aria-hidden /> Debitada
+        </Etiqueta>
+      ) : (
+        <button type="button" onClick={onPagar} className="min-h-9 shrink-0 rounded-full border border-primario px-3 text-[13px] font-bold text-primario active:scale-95">
+          Cuota debitada
+        </button>
+      )}
+    </div>
   );
 }

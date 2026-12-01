@@ -48,14 +48,7 @@ export function Inicio() {
             </div>
             <EstadoSync />
           </div>
-          <p className="mt-5 text-[14px] text-sobre-primario">Tu plata total</p>
-          <p className="text-[40px] font-extrabold leading-tight tracking-[-0.02em] tabular">{fmtARS(saldos.total.pesos)}</p>
-          <p className="text-[14px] text-sobre-primario">
-            {saldos.total.dolares != null ? fmtUSD(saldos.total.dolares) : 'US$ —'} · en {ctx.cuentas.filter((c) => !c.archivada).length} cuentas
-          </p>
-          {saldos.total.descubiertoPesos > 0 && (
-            <p className="mt-0.5 text-[13px] text-sobre-primario">Ya descuenta {fmtARS(saldos.total.descubiertoPesos)} de descubierto</p>
-          )}
+          <PlataTotal />
           <ChipDolar />
         </div>
       </header>
@@ -264,6 +257,60 @@ export function MetaCorta({ m }: { m: InfoMeta }) {
         </span>
         <span className="text-right">{dato}</span>
       </div>
+    </div>
+  );
+}
+
+type VistaPlata = 'total' | 'dia_a_dia' | 'ahorro';
+const VISTAS: { valor: VistaPlata; texto: string; titulo: string }[] = [
+  { valor: 'total', texto: 'Total', titulo: 'Tu plata total' },
+  { valor: 'dia_a_dia', texto: 'Día a día', titulo: 'Tu plata del día a día' },
+  { valor: 'ahorro', texto: 'Ahorros', titulo: 'Tus ahorros' },
+];
+const CLAVE_VISTA = 'billeterita-vista-plata';
+
+/** Plata total, del día a día o de ahorros (se recuerda la última elegida). */
+function PlataTotal() {
+  const { calc } = useApp();
+  const { saldos, ctx } = calc;
+  const [vista, setVista] = useState<VistaPlata>(() => {
+    const v = localStorage.getItem(CLAVE_VISTA);
+    return v === 'dia_a_dia' || v === 'ahorro' ? v : 'total';
+  });
+  const elegir = (v: VistaPlata) => {
+    setVista(v);
+    localStorage.setItem(CLAVE_VISTA, v);
+  };
+  const t = vista === 'total' ? saldos.total : vista === 'dia_a_dia' ? saldos.diaADia : saldos.ahorros;
+  const cuentas = ctx.cuentas.filter((c) => !c.archivada && (vista === 'total' || c.tipo === vista)).length;
+  const titulo = VISTAS.find((x) => x.valor === vista)!.titulo;
+  return (
+    <div className="mt-5">
+      <div role="radiogroup" aria-label="Qué plata ver" className="inline-flex rounded-full bg-white/15 p-1">
+        {VISTAS.map((o) => (
+          <button
+            key={o.valor}
+            type="button"
+            role="radio"
+            aria-checked={vista === o.valor}
+            onClick={() => elegir(o.valor)}
+            className={cx(
+              'min-h-9 rounded-full px-3.5 text-[13px] font-bold transition',
+              vista === o.valor ? 'bg-white text-primario shadow-sm' : 'text-sobre-primario active:bg-white/10',
+            )}
+          >
+            {o.texto}
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-[14px] text-sobre-primario">{titulo}</p>
+      <p className="text-[40px] font-extrabold leading-tight tracking-[-0.02em] tabular" aria-live="polite">
+        {fmtARS(t.pesos)}
+      </p>
+      <p className="text-[14px] text-sobre-primario">
+        {t.dolares != null ? fmtUSD(t.dolares) : 'US$ —'} · en {cuentas} {cuentas === 1 ? 'cuenta' : 'cuentas'}
+      </p>
+      {t.descubiertoPesos > 0 && <p className="mt-0.5 text-[13px] text-sobre-primario">Ya descuenta {fmtARS(t.descubiertoPesos)} de descubierto</p>}
     </div>
   );
 }

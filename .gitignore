@@ -1,0 +1,13 @@
+node_modules
+dist
+dev-dist
+.env
+.env.local
+*.local
+# Planillas con datos personales: no subir al repo público
+*.xlsx
+!tests/fixtures/*.xlsx
+~$*
+.DS_Store
+# Los PDF de especificación tienen datos personales: no van al repo público
+*.pdf

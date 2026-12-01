@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+
+/* Tokens del sistema visual (Maqueta_Mis_Gastos.pdf, página 2). */
+@theme {
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-primario: #1d4ed8;
+  --color-primario-osc: #1e40af;
+  --color-texto: #0f172a;
+  --color-texto2: #5b6478;
+  --color-sobre-primario: #dce6ff;
+  --color-fondo: #f3f5fa;
+  --color-superficie: #ffffff;
+  --color-campo: #f7f8fb;
+  --color-borde: #e3e7ef;
+  --color-borde-campo: #dde2eb;
+  --color-segmento: #eef1f6;
+  --color-ingreso: #0f6b3c;
+  --color-ingreso-suave: #eef8f2;
+  --color-ingreso-chip: #e3f5ea;
+  --color-gasto: #a3261f;
+  --color-gasto-suave: #fdf0ef;
+  --color-aviso: #8a4b00;
+  --color-aviso-suave: #fff1d6;
+  --color-info: #1e3a8a;
+  --color-info-suave: #eef3ff;
+  --color-traslado: #5b3fb8;
+  --color-traslado-suave: #f0eefb;
+  --color-velo: rgb(15 23 42 / 0.5);
+  --color-encabezado: #1d4ed8;
+  /* Gráficos: validados para daltonismo (skill dataviz). */
+  --color-graf-ingreso: #0f6b3c;
+  --color-graf-gasto: #f08a80;
+  --color-graf-linea: #1d4ed8;
+
+  --shadow-tarjeta: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px rgb(15 23 42 / 0.07);
+  --shadow-mas: 0 8px 20px rgb(29 78 216 / 0.35);
+  --shadow-segmento: 0 1px 3px rgb(15 23 42 / 0.12);
+
+  --radius-tarjeta: 20px;
+  --radius-campo: 14px;
+  --radius-boton: 16px;
+}
+
+/* Modo oscuro según la preferencia del sistema. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primario: #3b6ef5;
+    --color-primario-osc: #2f5fe0;
+    --color-texto: #e8ecf4;
+    --color-texto2: #a1aabd;
+    --color-fondo: #0b1120;
+    --color-superficie: #151c2c;
+    --color-campo: #1b2335;
+    --color-borde: #263048;
+    --color-borde-campo: #2e3a55;
+    --color-segmento: #1b2335;
+    --color-ingreso: #5fd08f;
+    --color-ingreso-suave: #10261a;
+    --color-ingreso-chip: #153322;
+    --color-gasto: #f58a84;
+    --color-gasto-suave: #2d1716;
+    --color-aviso: #f2b85b;
+    --color-aviso-suave: #2e2311;
+    --color-info: #aac2ff;
+    --color-info-suave: #18233f;
+    --color-traslado: #b9a7f7;
+    --color-traslado-suave: #231d3f;
+    --color-velo: rgb(0 0 0 / 0.6);
+    --color-encabezado: #1a3fae;
+    --color-graf-ingreso: #16703f;
+    --color-graf-gasto: #d4685e;
+    --color-graf-linea: #8fb0ff;
+    --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-segmento: 0 1px 3px rgb(0 0 0 / 0.5);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background: var(--color-fondo);
+  }
+  body {
+    @apply bg-fondo text-texto font-sans antialiased;
+    font-variant-numeric: tabular-nums;
+    overscroll-behavior-y: none;
+    min-height: 100dvh;
+  }
+  /* iOS hace zoom si el texto de un input mide menos de 16 px. */
+  input, select, textarea, button {
+    font: inherit;
+    color: inherit;
+  }
+  input, select, textarea {
+    font-size: max(16px, 1em);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 2px;
+  }
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+@keyframes subir {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes toast {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animar-hoja { animation: subir 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.animar-velo { animation: aparecer 0.2s ease-out; }
+.animar-toast { animation: toast 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .animar-hoja, .animar-velo, .animar-toast { animation: none; }
+}

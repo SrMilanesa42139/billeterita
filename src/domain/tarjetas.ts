@@ -1,0 +1,107 @@
+import type { Contexto } from './contexto';
+import type { CompraTarjeta, Fecha, Mes, Tarjeta } from './tipos';
+import { dia, mes, mesesEntre, sumarMeses } from './fechas';
+import { r2, sumar } from './dinero';
+import { infoTraslado } from './traslados';
+
+export interface InfoCompra {
+  cuotas: number;
+  valorCuota: number;
+  primera: Mes;
+  ultima: Mes;
+  pagadas: number;
+  faltan: number;
+  teFaltaPagar: number;
+  estado: 'en_curso' | 'pagada';
+  cierre: number;
+}
+
+/** dia_cierre vacío se trata como 31. */
+export const diaCierre = (t?: Tarjeta | null): number => (t?.dia_cierre && t.dia_cierre > 0 ? t.dia_cierre : 31);
+
+/** Primera cuota: si día(fecha) ≤ cierre → mes siguiente; si no → dos meses después. */
+export function primeraCuota(fecha: Fecha, cierre: number): Mes {
+  return sumarMeses(mes(fecha), dia(fecha) <= cierre ? 1 : 2);
+}
+
+/** R3 · Compra con tarjeta. */
+export function infoCompra(c: CompraTarjeta, tarjeta: Tarjeta | undefined | null, mesActual: Mes): InfoCompra {
+  const n = Math.max(1, Math.floor(c.cuotas || 1));
+  const cierre = diaCierre(tarjeta);
+  const valorCuota = c.monto_total / n;
+  const primera = primeraCuota(c.fecha, cierre);
+  const ultima = sumarMeses(primera, n - 1);
+  const pagadas = Math.max(0, Math.min(n, mesesEntre(primera, mesActual) + 1));
+  const faltan = n - pagadas;
+  return {
+    cuotas: n,
+    valorCuota,
+    primera,
+    ultima,
+    pagadas,
+    faltan,
+    teFaltaPagar: faltan * valorCuota,
+    estado: faltan === 0 ? 'pagada' : 'en_curso',
+    cierre,
+  };
+}
+
+/** Cuota (en pesos) que vence en el mes M; 0 si no cae. USD → × dólar(M). */
+export function cuotaEnMes(c: CompraTarjeta, info: InfoCompra, m: Mes, dolar: (m: Mes) => number): number {
+  if (m < info.primera || m > info.ultima) return 0;
+  return c.moneda === 'USD' ? info.valorCuota * dolar(m) : info.valorCuota;
+}
+
+/** Compras con su info calculada (solo las de categorías de gasto y tarjetas existentes). */
+export function comprasConInfo(ctx: Contexto) {
+  return ctx.compras.map((c) => ({ compra: c, info: infoCompra(c, ctx.tarjeta.get(c.tarjeta_id), ctx.mesActual) }));
+}
+
+export function compraValida(c: CompraTarjeta, ctx: Contexto): boolean {
+  const cat = ctx.categoria.get(c.categoria_id);
+  return !!cat && cat.tipo === 'gasto' && ctx.tarjeta.has(c.tarjeta_id) && c.monto_total > 0;
+}
+
+/** Σ cuotas que vencen en M, por categoría (en pesos con dólar(M)). */
+export function cuotasPorCategoria(ctx: Contexto, m: Mes): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const { compra, info } of comprasConInfo(ctx)) {
+    if (!compraValida(compra, ctx)) continue;
+    const v = cuotaEnMes(compra, info, m, ctx.dolar);
+    if (v) out.set(compra.categoria_id, (out.get(compra.categoria_id) ?? 0) + v);
+  }
+  return out;
+}
+
+/** Σ cuotas que vencen en M, por tarjeta (en pesos con dólar(M)). */
+export function cuotasPorTarjeta(ctx: Contexto, m: Mes, dolar: (m: Mes) => number = ctx.dolar): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const { compra, info } of comprasConInfo(ctx)) {
+    if (!compraValida(compra, ctx)) continue;
+    const v = cuotaEnMes(compra, info, m, dolar);
+    if (v) out.set(compra.tarjeta_id, (out.get(compra.tarjeta_id) ?? 0) + v);
+  }
+  return out;
+}
+
+export interface TarjetaDelMes {
+  tarjeta: Tarjeta;
+  cuotas: number;
+  pagado: number;
+  falta: number;
+  ultimoPago: Fecha | null;
+}
+
+/** R6 · Tarjetas este mes: cuotas del mes actual (USD con dólar hoy) vs. pagos (traslados hacia la tarjeta). */
+export function tarjetasDelMes(ctx: Contexto): TarjetaDelMes[] {
+  const cuotas = cuotasPorTarjeta(ctx, ctx.mesActual, () => ctx.dolarHoy);
+  return ctx.tarjetas
+    .filter((t) => !t.archivada || (cuotas.get(t.id) ?? 0) > 0)
+    .map((t) => {
+      const pagos = ctx.traslados.filter((tr) => tr.hacia_tarjeta_id === t.id && mes(tr.fecha) === ctx.mesActual);
+      const pagado = sumar(pagos.map((tr) => infoTraslado(tr, ctx).valorPesos));
+      const c = r2(cuotas.get(t.id) ?? 0);
+      const ultimoPago = pagos.reduce<Fecha | null>((u, p) => (!u || p.fecha > u ? p.fecha : u), null);
+      return { tarjeta: t, cuotas: c, pagado, falta: Math.max(0, r2(c - pagado)), ultimoPago };
+    });
+}

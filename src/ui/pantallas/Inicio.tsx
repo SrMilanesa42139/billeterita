@@ -5,6 +5,7 @@ import {
   ArrowDown, ArrowUp, Banknote, Check, CircleAlert, Cloud, CloudOff, CreditCard, DollarSign, Landmark, RefreshCw, Smartphone, TriangleAlert,
 } from 'lucide-react';
 import { useApp, useAvisar, useSync } from '../estado';
+import { TarjetaCotizaciones } from '../Cotizaciones';
 import { Barra, Etiqueta, Fila, IconoCirculo, Link_, Tarjeta, cx } from '../componentes';
 import { fmtARS, fmtDiaMes, fmtFechaLarga, fmtMes, fmtMesLargo, fmtMonto, fmtUSD } from '../../domain/dinero';
 import { NOMBRE_ESTADO, type InfoMeta } from '../../domain/metas';
@@ -192,6 +193,8 @@ export function Inicio() {
               <p className="text-[14px] text-texto2">Poné un objetivo de ahorro (un viaje, un fondo de emergencia…) y mirá si llegás.</p>
             )}
           </Tarjeta>
+
+          <TarjetaCotizaciones />
         </div>
       </div>
     </div>

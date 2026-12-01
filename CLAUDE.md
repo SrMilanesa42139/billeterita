@@ -1,6 +1,6 @@
 # Billeterita — notas para Claude Code
 
-PWA de finanzas personales para un solo usuario (Eze, Argentina). Reemplaza la planilla «Control_Gastos_Personales.xlsx».
+PWA de finanzas personales para un solo usuario (Argentina). Reemplaza la planilla «Control_Gastos_Personales.xlsx».
 Fuentes de verdad: `Especificacion_App_Mis_Gastos.pdf` (datos y cálculos, manda en lógica) y `Maqueta_Mis_Gastos.pdf` (manda en lo visual). Si algo no coincide, avisar antes de decidir.
 
 ## Decisiones tomadas (no volver a preguntar)
@@ -8,7 +8,7 @@ Fuentes de verdad: `Especificacion_App_Mis_Gastos.pdf` (datos y cálculos, manda
 - PWA instalable (sin App Store) · datos sincronizados con Supabase · publicación en GitHub Pages (repo público) · un solo usuario con email y contraseña (sin magic links) · español de Argentina.
 - Sin inflación, sin ajuste salarial, sin suba proyectada del dólar: la proyección es nominal.
 - Dólar del mes: automático con dolarapi.com (`/v1/dolares/{tipo}`, por defecto `bolsa` = MEP) **y** editable a mano. Un valor cargado a mano no se pisa salvo «Actualizar ahora». Campo `fuente` ('manual' | 'auto') en `dolar_mensual`.
-- Cuentas por defecto genéricas («Caja de ahorro Banco 1/2»); Eze las renombra.
+- Cuentas por defecto genéricas («Caja de ahorro Banco 1/2»); el usuario las renombra.
 
 ## Arquitectura
 - `src/domain/` — motor de cálculo **puro** (sin React ni red). Recibe los datos crudos y `hoy` como parámetro; nunca lee el reloj. Reglas R1–R13 de la especificación: `dolar.ts` (R1), `movimientos.ts` (R2), `tarjetas.ts` (R3, R6), `traslados.ts` (R4), `saldos.ts` (R5), `resumen.ts` (R7, R8), `fijos.ts` (R9), `proyeccion.ts` (R10), `metas.ts` (R11), `validaciones.ts` (R12), `dinero.ts` (R13 + formato es-AR). `calcularTodo(datos, hoy)` en `index.ts`.
@@ -28,5 +28,6 @@ Tokens en `src/index.css` (`@theme`): primario #1D4ED8, fondo #F3F5FA, ingreso #
 - `tests/respaldo.test.ts`: exportar Excel/JSON e importar deja los mismos saldos.
 
 ## Pendiente / a verificar
-- Correr los tests de la sección 12 cuando esté el Excel de ejemplo (el archivo `Control_Gastos_Personales.xlsx` de la carpeta es la planilla real de Eze, no el ejemplo; no subirla al repo: `*.xlsx` está en `.gitignore`).
-- Prueba real en iPhone (notch, teclado, modo oscuro, actualización) y la sincronización con Supabase real.
+- Correr los tests de la sección 12 cuando esté el Excel de ejemplo (el archivo `Control_Gastos_Personales.xlsx` de la carpeta es la planilla real del usuario, no el ejemplo; no subirla al repo: `*.xlsx` está en `.gitignore`).
+- Ya probado: instalación y login en iPhone, y sincronización con Supabase real (30/11/2026).
+- No poner nombres ni datos personales en el repo: es público.

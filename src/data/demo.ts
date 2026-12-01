@@ -84,7 +84,7 @@ export function datosDemo(hoy: string): Datos {
   ];
 
   return {
-    ajustes: { id: nuevoId(), mes_inicio: inicio, meses_promedio: 3, nombre: 'Eze', dolar_auto: false, tipo_dolar: 'bolsa' },
+    ajustes: { id: nuevoId(), mes_inicio: inicio, meses_promedio: 3, nombre: null, dolar_auto: false, tipo_dolar: 'bolsa' },
     categorias, cuentas, tarjetas, dolar_mensual, movimientos, compras_tarjeta, traslados, fijos, metas,
   };
 }

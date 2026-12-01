@@ -119,7 +119,7 @@ export function Asistente() {
               <p className="text-[15px] text-texto2">
                 Elegí desde qué mes vas a registrar. Los saldos de tus cuentas son los que tenías al empezar ese mes.
               </p>
-              <Campo etiqueta="¿Cómo te llamás? (opcional)">{(id) => <Input id={id} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Eze" />}</Campo>
+              <Campo etiqueta="¿Cómo te llamás? (opcional)">{(id) => <Input id={id} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Ana" />}</Campo>
               <Campo etiqueta="Mes de inicio" ayuda={`Empezás en ${fmtMesLargo(`${mesInicio}-01`)}.`}>
                 {(id) => <Input id={id} type="month" value={mesInicio} min="2000-01" onChange={(e) => e.target.value && setMesInicio(e.target.value)} />}
               </Campo>

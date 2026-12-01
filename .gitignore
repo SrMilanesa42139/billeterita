@@ -11,3 +11,6 @@ dev-dist
 .DS_Store
 # Los PDF de especificación tienen datos personales: no van al repo público
 *.pdf
+
+# Configuración local de Claude (servidor de prueba): no va al repo
+.claude/

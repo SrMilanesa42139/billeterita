@@ -342,7 +342,7 @@ export function Hoja({ abierta, onCerrar, titulo, sub, children }: { abierta: bo
       <div
         ref={ref}
         tabIndex={-1}
-        className="animar-hoja relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[24px] bg-superficie px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-2 outline-none md:rounded-[24px]"
+        className="animar-hoja sin-barra relative max-h-[92dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-[24px] bg-superficie px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-2 outline-none md:rounded-[24px]"
         style={{ transform: arrastre ? `translateY(${arrastre}px)` : undefined }}
         onTouchStart={(e) => {
           if ((ref.current?.scrollTop ?? 0) <= 0) inicioY.current = e.touches[0].clientY;

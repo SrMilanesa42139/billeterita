@@ -114,6 +114,13 @@
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* Se puede desplazar, pero sin la barra del navegador (hojas inferiores). */
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
 @utility scroll-x {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;

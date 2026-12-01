@@ -203,10 +203,16 @@ export function planillaADatos(wb: ExcelJS.Workbook): ResultadoPlanilla {
       return;
     }
     const cuotas = Math.min(72, Math.max(1, Math.round(numero(row.getCell('G').value) ?? 1)));
+    // Columnas N/O: débito automático y último mes (solo en los Excel exportados por la app;
+    // en la planilla original la columna N es una fórmula con el día de cierre).
+    const debito = /^s[ií]$/i.test(texto(row.getCell('N').value));
+    const fin = debito ? fecha(row.getCell('O').value) : null;
     const compra: CompraTarjeta = {
       id: uuid(), fecha: f, tarjeta_id: t.id, categoria_id: c.id,
       descripcion: texto(row.getCell('D').value) || null,
-      moneda: moneda(row.getCell('E').value), monto_total: monto, cuotas,
+      moneda: moneda(row.getCell('E').value), monto_total: monto,
+      cuotas: debito ? 1 : cuotas,
+      ...(debito ? { debito_automatico: true, fin: fin ? mesDe(fin) : null } : {}),
     };
     datos.compras_tarjeta.push(compra);
   });

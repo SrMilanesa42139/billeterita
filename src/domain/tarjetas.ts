@@ -5,15 +5,22 @@ import { r2, sumar } from './dinero';
 import { infoTraslado } from './traslados';
 
 export interface InfoCompra {
+  /** Cantidad de cuotas (1 en los débitos automáticos). */
   cuotas: number;
+  /** Valor de cada cuota (en un débito automático, el monto por mes). */
   valorCuota: number;
   primera: Mes;
-  ultima: Mes;
+  /** Último mes que se cobra; null = débito automático sin fecha de fin. */
+  ultima: Mes | null;
+  /** Cuotas ya cobradas (en un débito: meses cobrados hasta hoy). */
   pagadas: number;
+  /** Cuotas que faltan (en un débito: 0, no es una deuda). */
   faltan: number;
   teFaltaPagar: number;
+  /** en_curso / pagada; un débito activo es «en_curso» y uno dado de baja (ya terminado) «pagada». */
   estado: 'en_curso' | 'pagada';
   cierre: number;
+  debito: boolean;
 }
 
 /** dia_cierre vacío se trata como 31. */
@@ -24,12 +31,28 @@ export function primeraCuota(fecha: Fecha, cierre: number): Mes {
   return sumarMeses(mes(fecha), dia(fecha) <= cierre ? 1 : 2);
 }
 
-/** R3 · Compra con tarjeta. */
+/** R3 · Compra con tarjeta (o débito automático: mismo monto todos los meses, sin fin salvo que se dé de baja). */
 export function infoCompra(c: CompraTarjeta, tarjeta: Tarjeta | undefined | null, mesActual: Mes): InfoCompra {
-  const n = Math.max(1, Math.floor(c.cuotas || 1));
   const cierre = diaCierre(tarjeta);
-  const valorCuota = c.monto_total / n;
   const primera = primeraCuota(c.fecha, cierre);
+  if (c.debito_automatico) {
+    const fin = c.fin ? mes(c.fin) : null;
+    const hasta = fin && fin < mesActual ? fin : mesActual;
+    return {
+      cuotas: 1,
+      valorCuota: c.monto_total,
+      primera,
+      ultima: fin,
+      pagadas: Math.max(0, mesesEntre(primera, hasta) + 1),
+      faltan: 0,
+      teFaltaPagar: 0,
+      estado: fin && fin < mesActual ? 'pagada' : 'en_curso',
+      cierre,
+      debito: true,
+    };
+  }
+  const n = Math.max(1, Math.floor(c.cuotas || 1));
+  const valorCuota = c.monto_total / n;
   const ultima = sumarMeses(primera, n - 1);
   const pagadas = Math.max(0, Math.min(n, mesesEntre(primera, mesActual) + 1));
   const faltan = n - pagadas;
@@ -43,12 +66,13 @@ export function infoCompra(c: CompraTarjeta, tarjeta: Tarjeta | undefined | null
     teFaltaPagar: faltan * valorCuota,
     estado: faltan === 0 ? 'pagada' : 'en_curso',
     cierre,
+    debito: false,
   };
 }
 
 /** Cuota (en pesos) que vence en el mes M; 0 si no cae. USD → × dólar(M). */
 export function cuotaEnMes(c: CompraTarjeta, info: InfoCompra, m: Mes, dolar: (m: Mes) => number): number {
-  if (m < info.primera || m > info.ultima) return 0;
+  if (m < info.primera || (info.ultima != null && m > info.ultima)) return 0;
   return c.moneda === 'USD' ? info.valorCuota * dolar(m) : info.valorCuota;
 }
 

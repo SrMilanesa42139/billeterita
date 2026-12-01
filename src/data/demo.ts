@@ -65,6 +65,7 @@ export function datosDemo(hoy: string): Datos {
     { id: nuevoId(), fecha: dia(sumarMeses(inicio, 2), 5), tarjeta_id: visa.id, categoria_id: cat('Tecnología').id, descripcion: 'Celular', moneda: 'ARS', monto_total: 900000, cuotas: 6 },
     { id: nuevoId(), fecha: dia(actual, 10), tarjeta_id: master.id, categoria_id: cat('Viajes').id, descripcion: 'Pasajes', moneda: 'ARS', monto_total: 600000, cuotas: 6 },
     { id: nuevoId(), fecha: dia(sumarMeses(inicio, 1), 2), tarjeta_id: visa.id, categoria_id: cat('Suscripciones').id, descripcion: 'Nube', moneda: 'USD', monto_total: 20, cuotas: 1 },
+    { id: nuevoId(), fecha: dia(inicio, 3), tarjeta_id: master.id, categoria_id: cat('Suscripciones').id, descripcion: 'Spotify', moneda: 'ARS', monto_total: 6500, cuotas: 1, debito_automatico: true, fin: null },
   ];
   // Pago de las tarjetas del mes en curso.
   tr(dia(actual, 9), b1, null, visa, 245000, null, 'Resumen Visa');

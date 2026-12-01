@@ -149,11 +149,15 @@ export async function crearExcel(d: Datos, hoy = hoyLocal()): Promise<ArrayBuffe
   const tj = wb.addWorksheet('Tarjetas');
   tj.getCell('A1').value = 'Tarjetas de crédito';
   tj.getCell('A1').font = { bold: true, size: 16 };
-  encabezado(tj, 5, ['Fecha de compra', 'Tarjeta', 'Categoría', 'Descripción', 'Moneda', 'Monto total', 'Cuotas', 'Valor de cada cuota', 'Primera cuota', 'Última cuota', 'Cuotas que faltan', 'Te falta pagar', 'Estado']);
+  // Columnas N y O (débito automático y último mes) solo existen en los Excel exportados por la app.
+  encabezado(tj, 5, ['Fecha de compra', 'Tarjeta', 'Categoría', 'Descripción', 'Moneda', 'Monto total (por mes si es débito)', 'Cuotas', 'Valor de cada cuota', 'Primera cuota', 'Última cuota', 'Cuotas que faltan', 'Te falta pagar', 'Estado', 'Débito automático', 'Último mes (débito)']);
   r.compras.sort((a, b) => (a.compra.fecha < b.compra.fecha ? -1 : 1)).forEach(({ compra: c, info }, i) => {
     const row = tj.getRow(6 + i);
+    const estado = info.debito ? (info.estado === 'pagada' ? 'Dado de baja' : 'Débito activo') : info.estado === 'pagada' ? 'Pagada' : 'En curso';
     row.values = [fechaExcel(c.fecha), nombreTj(c.tarjeta_id), nombreCat(c.categoria_id), c.descripcion ?? '', c.moneda, c.monto_total, c.cuotas,
-      info.valorCuota, fmtMes(info.primera), fmtMes(info.ultima), info.faltan, info.teFaltaPagar, info.estado === 'pagada' ? 'Pagada' : 'En curso'];
+      info.valorCuota, fmtMes(info.primera), info.ultima ? fmtMes(info.ultima) : 'Sin fin', info.faltan, info.teFaltaPagar, estado,
+      info.debito ? 'Sí' : null, info.debito && c.fin ? fechaExcel(c.fin) : null];
+    row.getCell(15).numFmt = 'mmm yyyy';
     row.getCell(1).numFmt = fmtFecha;
     row.getCell(8).numFmt = fmtPesos;
     row.getCell(12).numFmt = fmtPesos;

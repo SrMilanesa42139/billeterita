@@ -1,6 +1,8 @@
 import type { Contexto } from './contexto';
 import type { CompraTarjeta, DolarMensual, Fijo, Meta, Movimiento, Traslado } from './tipos';
-import { esFechaValida } from './fechas';
+import { esFechaValida, mes } from './fechas';
+import { diaCierre, primeraCuota } from './tarjetas';
+import { fmtMes } from './dinero';
 
 // R12 · Validaciones. Devuelven mensajes cortos para mostrar en la UI (equivalen a los «Revisar: …» del Excel).
 
@@ -36,6 +38,10 @@ export function validarCompra(c: Partial<CompraTarjeta>, ctx: Contexto): string[
   else if (cat.tipo !== 'gasto') e.push('La categoría de una compra tiene que ser de gasto.');
   if (!Number.isInteger(c.cuotas) || (c.cuotas ?? 0) < 1 || (c.cuotas ?? 0) > 72) e.push('Las cuotas van de 1 a 72.');
   validarFecha(c.fecha, e);
+  if (c.debito_automatico && c.fin && c.fecha && esFechaValida(c.fecha)) {
+    const primera = primeraCuota(c.fecha, diaCierre(c.tarjeta_id ? ctx.tarjeta.get(c.tarjeta_id) : null));
+    if (mes(c.fin) < primera) e.push(`El último mes no puede ser anterior al primer cobro (${fmtMes(primera)}).`);
+  }
   return e;
 }
 

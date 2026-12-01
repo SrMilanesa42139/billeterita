@@ -23,6 +23,10 @@ export function TarjetasPantalla() {
   const deuda = compras
     .filter((c) => !filtro || c.compra.tarjeta_id === filtro)
     .reduce((s, c) => s + (c.compra.moneda === 'USD' ? c.info.teFaltaPagar * ctx.dolarHoy : c.info.teFaltaPagar), 0);
+  // Débitos automáticos activos: cuánto suman por mes (no son deuda: siguen hasta que se den de baja).
+  const debitosPorMes = compras
+    .filter((c) => c.info.debito && c.info.estado === 'en_curso' && (!filtro || c.compra.tarjeta_id === filtro))
+    .reduce((s, c) => s + (c.compra.moneda === 'USD' ? c.info.valorCuota * ctx.dolarHoy : c.info.valorCuota), 0);
 
   return (
     <Pantalla
@@ -47,6 +51,11 @@ export function TarjetasPantalla() {
         <p className="text-[13px] font-medium text-texto2">Te falta pagar en cuotas</p>
         <p className="text-[26px] font-extrabold tabular">{fmtARS(deuda)}</p>
         <p className="text-[12.5px] text-texto2">Incluye las cuotas de este mes. Las compras en US$ se pasan con el dólar de hoy.</p>
+        {debitosPorMes > 0 && (
+          <p className="mt-2 border-t border-borde pt-2 text-[13.5px] font-semibold">
+            Débitos automáticos: <span className="tabular">{fmtARS(debitosPorMes)}</span> por mes
+          </p>
+        )}
       </Tarjeta>
       <div className="mb-3 flex gap-2">
         {([['en_curso', 'En curso'], ['pagada', 'Pagadas'], ['todas', 'Todas']] as const).map(([v, t]) => (
@@ -71,9 +80,33 @@ export function TarjetasPantalla() {
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-[15px] font-bold tabular">{fmtMonto(c.monto_total, c.moneda)}</p>
-                    {info.estado === 'pagada' ? <Etiqueta tono="ingreso">Pagada</Etiqueta> : <Etiqueta tono="aviso">En curso</Etiqueta>}
+                    {info.debito ? (
+                      info.estado === 'pagada' ? <Etiqueta>Dado de baja</Etiqueta> : <Etiqueta tono="info">Débito automático</Etiqueta>
+                    ) : info.estado === 'pagada' ? (
+                      <Etiqueta tono="ingreso">Pagada</Etiqueta>
+                    ) : (
+                      <Etiqueta tono="aviso">En curso</Etiqueta>
+                    )}
                   </div>
                 </div>
+                {info.debito ? (
+                  <dl className="mt-3 grid grid-cols-3 gap-2 rounded-[12px] bg-campo px-3 py-2 text-[11.5px]">
+                    <div>
+                      <dt className="text-texto2">Por mes</dt>
+                      <dd className="text-[13px] font-bold tabular">{fmtMonto(info.valorCuota, c.moneda)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-texto2">Desde · hasta</dt>
+                      <dd className="text-[13px] font-bold">
+                        {fmtMes(info.primera)} · {info.ultima ? fmtMes(info.ultima) : 'sin fin'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-texto2">Cobrados</dt>
+                      <dd className="text-[13px] font-bold tabular">{info.pagadas} {info.pagadas === 1 ? 'mes' : 'meses'}</dd>
+                    </div>
+                  </dl>
+                ) : (
                 <dl className="mt-3 grid grid-cols-4 gap-2 rounded-[12px] bg-campo px-3 py-2 text-[11.5px]">
                   <div>
                     <dt className="text-texto2">Cuota</dt>
@@ -83,7 +116,7 @@ export function TarjetasPantalla() {
                     <dt className="text-texto2">Primera · última</dt>
                     <dd className="text-[13px] font-bold">
                       {fmtMes(info.primera)}
-                      {info.cuotas > 1 ? ` · ${fmtMes(info.ultima)}` : ''}
+                      {info.cuotas > 1 && info.ultima ? ` · ${fmtMes(info.ultima)}` : ''}
                     </dd>
                   </div>
                   <div>
@@ -97,6 +130,7 @@ export function TarjetasPantalla() {
                     <dd className="text-[13px] font-bold tabular">{fmtMonto(info.teFaltaPagar, c.moneda)}</dd>
                   </div>
                 </dl>
+                )}
               </button>
             </Tarjeta>
           ))}

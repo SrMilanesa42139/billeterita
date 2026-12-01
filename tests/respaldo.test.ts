@@ -14,6 +14,7 @@ function resumenDe(r: ReturnType<typeof calcularTodo>) {
     cuentas: r.saldos.cuentas.map((s) => [s.cuenta.nombre, s.saldo, s.limiteDescubierto]),
     resumen: r.resumen.map((m) => [m.mes, m.ingresos, m.gastos, m.ahorroNeto]),
     proyeccion: Math.round(r.proyeccion.totales.teSobraria * 100) / 100,
+    debitos: r.compras.filter((c) => c.info.debito).map((c) => [c.compra.descripcion, c.info.primera, c.info.ultima, c.info.valorCuota]),
     metas: r.metas.map((m) => [m.meta.nombre, m.estado]),
   };
 }

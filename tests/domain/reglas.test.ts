@@ -51,7 +51,7 @@ describe('R3 · compras con tarjeta (sección 12.2)', () => {
     const c = e.a.compra('2026-11-28', e.visa, e.tecno, 240000, 6);
     const info = infoCompra(c, e.visa, '2026-11-01');
     expect(fmtMes(info.primera)).toBe('ene 2027');
-    expect(fmtMes(info.ultima)).toBe('jun 2027');
+    expect(fmtMes(info.ultima!)).toBe('jun 2027');
     expect(info.valorCuota).toBe(40000);
     expect(info.estado).toBe('en_curso');
   });

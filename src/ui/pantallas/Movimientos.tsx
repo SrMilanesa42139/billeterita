@@ -70,8 +70,10 @@ export function Movimientos() {
       out.push({
         tipo: 'compra', id: c.id, fecha: c.fecha,
         titulo: c.descripcion?.trim() || nCat(c.categoria_id),
-        sub: `${tj} · ${info.cuotas === 1 ? '1 pago' : `${info.cuotas} cuotas de ${fmtMonto(info.valorCuota, c.moneda)}`} · desde ${fmtMes(info.primera)}`,
-        monto: fmtMonto(c.monto_total, c.moneda), signo: '',
+        sub: info.debito
+          ? `${tj} · débito automático${info.estado === 'pagada' ? ' (dado de baja)' : ''} · desde ${fmtMes(info.primera)}`
+          : `${tj} · ${info.cuotas === 1 ? '1 pago' : `${info.cuotas} cuotas de ${fmtMonto(info.valorCuota, c.moneda)}`} · desde ${fmtMes(info.primera)}`,
+        monto: `${fmtMonto(c.monto_total, c.moneda)}${info.debito ? '/mes' : ''}`, signo: '',
         ruta: `/cargar/compra?id=${c.id}`, cuentas: [], categoria: c.categoria_id,
         busqueda: `${c.descripcion ?? ''} ${nCat(c.categoria_id)} ${tj}`.toLowerCase(),
         enPesos: 0,

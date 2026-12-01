@@ -75,8 +75,13 @@ export interface CompraTarjeta extends Base {
   categoria_id: string;
   descripcion?: string | null;
   moneda: Moneda;
+  /** Total de la compra; en un débito automático, el monto por mes. */
   monto_total: number;
   cuotas: number;
+  /** Se cobra todos los meses el mismo monto, sin fin. */
+  debito_automatico?: boolean;
+  /** Débito automático: último mes que se cobra (null = sigue). */
+  fin?: Mes | null;
 }
 
 export interface Traslado extends Base {

@@ -62,6 +62,10 @@ Otros comandos:
 
 **Más → Respaldo → Exportar a Excel** cada tanto. El Excel tiene las mismas hojas que la planilla original y se puede volver a importar. También podés exportar/importar JSON, o **importar tu planilla** «Control_Gastos_Personales.xlsx» actual.
 
+## Derechos de autor
+
+© 2026 [SrMilanesa42139](https://github.com/SrMilanesa42139). Todos los derechos reservados: el código se puede ver, pero no copiar, modificar ni usar sin permiso. Ver [LICENSE](LICENSE).
+
 ## Notas
 
 - Supabase gratis pausa un proyecto tras ~1 semana sin actividad (los datos no se pierden; se reactiva desde el panel). Usándola a diario no pasa; además el workflow `mantener-supabase.yml` hace una consulta cada 3 días.

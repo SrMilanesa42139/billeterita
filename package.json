@@ -2,6 +2,8 @@
   "name": "billeterita",
   "private": true,
   "version": "1.0.0",
+  "author": "SrMilanesa42139 (https://github.com/SrMilanesa42139)",
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -14,7 +14,6 @@ import { actualizarDolar, haceCuanto, TIPOS_DOLAR, type UltimoDolar } from '../.
 import { sincronizar } from '../../data/sync';
 import type { Cuenta } from '../../domain/tipos';
 import type { SaldoCuenta } from '../../domain/saldos';
-import { HojaCuotaDebitada } from '../HojaCuotaDebitada';
 import { TarjetaDebitosInicio } from './Debitos';
 
 export function Inicio() {
@@ -29,8 +28,6 @@ export function Inicio() {
   const diaADia = cuentasConSaldo.filter((s) => s.cuenta.tipo === 'dia_a_dia');
   const cuotasProx = proyeccion.totalCuotas[0] ?? 0;
   const pctGastado = mesActual && mesActual.ingresos > 0 ? mesActual.gastos / mesActual.ingresos : mesActual?.gastos ? 1 : 0;
-  const [pagar, setPagar] = useState<string | null>(null);
-  const tarjetaAPagar = pagar ? ctx.tarjeta.get(pagar) : undefined;
 
   return (
     <div className="pb-[calc(110px+env(safe-area-inset-bottom))]" onTouchStart={tirar.onTouchStart} onTouchMove={tirar.onTouchMove} onTouchEnd={tirar.onTouchEnd}>
@@ -152,13 +149,6 @@ export function Inicio() {
                         )
                       }
                     />
-                    {t.falta > 0 && (
-                      <div className="-mt-1 mb-1 flex justify-end">
-                        <button type="button" onClick={() => setPagar(t.tarjeta.id)} className="min-h-9 rounded-full bg-primario px-3.5 text-[13px] font-bold text-white active:scale-95">
-                          Cuota debitada
-                        </button>
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
@@ -219,7 +209,6 @@ export function Inicio() {
           <TarjetaCotizaciones />
         </div>
       </div>
-      {tarjetaAPagar && <HojaCuotaDebitada tarjeta={tarjetaAPagar} onCerrar={() => setPagar(null)} />}
     </div>
   );
 }

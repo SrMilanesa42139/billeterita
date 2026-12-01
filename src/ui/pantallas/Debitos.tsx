@@ -44,7 +44,7 @@ export function FilaDebito({ e, onDebitar, onEditar }: { e: EstadoDebito; onDebi
       ) : (
         <div className="flex shrink-0 flex-col items-end gap-1">
           {TEXTO_CUANDO[e.cuando] && <Etiqueta tono={tono}>{TEXTO_CUANDO[e.cuando]}</Etiqueta>}
-          <button type="button" onClick={onDebitar} className="min-h-9 rounded-full bg-primario px-3.5 text-[13px] font-bold text-white active:scale-95">
+          <button type="button" onClick={onDebitar} className="min-h-9 rounded-full border border-primario px-3.5 text-[13px] font-bold text-primario active:bg-info-suave">
             Debitado
           </button>
         </div>

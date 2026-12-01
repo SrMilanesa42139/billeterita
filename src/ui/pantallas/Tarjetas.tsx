@@ -70,23 +70,33 @@ export function TarjetasPantalla() {
         <Tarjeta titulo={`Resúmenes de ${nombreMes}`} className="mb-[14px]">
           <div className="flex flex-col divide-y divide-borde">
             {resumenes.filter((t) => t.cuotas > 0 || t.falta > 0).map((t) => (
-              <div key={t.tarjeta.id} className="flex items-center gap-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold">{t.tarjeta.nombre}</p>
-                  <p className="text-[12.5px] text-texto2">
-                    Cuotas {fmtARS(t.cuotas)}
-                    {t.saldoAnterior > 0 ? ` + saldo anterior ${fmtARS(t.saldoAnterior)}` : ''}
-                    {t.pagado > 0 ? ` · pagaste ${fmtARS(t.pagado)}` : ''}
-                  </p>
+              <div key={t.tarjeta.id} className="py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate text-[15px] font-semibold">{t.tarjeta.nombre}</p>
+                  {t.falta > 0 ? (
+                    <p className="shrink-0 text-right">
+                      <span className="block text-[11.5px] font-semibold text-aviso">Falta pagar</span>
+                      <span className="block text-[17px] font-extrabold tabular">{fmtARS(t.falta)}</span>
+                    </p>
+                  ) : (
+                    <Etiqueta tono="ingreso">
+                      <Check size={12} aria-hidden /> Pagado
+                    </Etiqueta>
+                  )}
                 </div>
-                {t.falta > 0 ? (
-                  <button type="button" onClick={() => setPagar({ tarjeta: t.tarjeta.id })} className="min-h-10 shrink-0 rounded-full bg-primario px-3.5 text-[13px] font-bold text-white active:scale-95">
-                    Cuota debitada · {fmtARS(t.falta)}
+                <p className="mt-0.5 text-[12.5px] text-texto2">
+                  Cuotas {fmtARS(t.cuotas)}
+                  {t.saldoAnterior > 0 ? ` + saldo anterior ${fmtARS(t.saldoAnterior)}` : ''}
+                  {t.pagado > 0 ? ` · pagaste ${fmtARS(t.pagado)}` : ''}
+                </p>
+                {t.falta > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPagar({ tarjeta: t.tarjeta.id })}
+                    className="mt-2.5 min-h-11 w-full rounded-[12px] border border-primario text-[14.5px] font-bold text-primario active:bg-info-suave"
+                  >
+                    Cuota debitada
                   </button>
-                ) : (
-                  <Etiqueta tono="ingreso">
-                    <Check size={12} aria-hidden /> Pagado
-                  </Etiqueta>
                 )}
               </div>
             ))}

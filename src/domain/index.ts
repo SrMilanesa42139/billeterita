@@ -15,6 +15,7 @@ export * from './movimientos';
 export * from './tarjetas';
 export * from './traslados';
 export * from './saldos';
+export * from './descubierto';
 export * from './resumen';
 export * from './fijos';
 export * from './proyeccion';

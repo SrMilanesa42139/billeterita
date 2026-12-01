@@ -42,6 +42,8 @@ export interface Cuenta extends Base {
   tipo: TipoCuenta;
   moneda: Moneda;
   saldo_inicial: number;
+  /** Descubierto: null = no tiene; > 0 = límite acordado (en la moneda de la cuenta). */
+  limite_descubierto?: number | null;
   orden: number;
   archivada: boolean;
 }

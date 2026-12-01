@@ -253,8 +253,10 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
 }
 
 /** Input de monto con formato es-AR mientras se escribe. */
-export function InputMonto({ valor, onCambio, decimales = 2, className, autoAncho, style, ...p }: {
+export function InputMonto({ valor, onCambio, decimales = 2, className, autoAncho, permitirNegativo, style, ...p }: {
   valor: number | null; onCambio: (n: number | null) => void; decimales?: number; autoAncho?: boolean;
+  /** Acepta un «-» adelante (por ejemplo, un saldo inicial en descubierto). */
+  permitirNegativo?: boolean;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   const [texto, setTexto] = useState(() => montoATexto(valor));
   const ultimo = useRef(valor);
@@ -266,11 +268,12 @@ export function InputMonto({ valor, onCambio, decimales = 2, className, autoAnch
   }, [valor]);
   return (
     <input
-      inputMode="decimal"
+      inputMode={permitirNegativo ? 'text' : 'decimal'}
       autoComplete="off"
       value={texto}
       onChange={(e) => {
-        const t = formatearMientrasEscribe(e.target.value, decimales);
+        const negativo = permitirNegativo && e.target.value.trim().startsWith('-');
+        const t = (negativo ? '-' : '') + formatearMientrasEscribe(e.target.value, decimales);
         setTexto(t);
         const n = leerMonto(t);
         ultimo.current = n;

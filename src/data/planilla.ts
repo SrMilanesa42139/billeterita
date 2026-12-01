@@ -127,6 +127,8 @@ export function planillaADatos(wb: ExcelJS.Workbook): ResultadoPlanilla {
           tipo: /ahorro/i.test(texto(row.getCell('G').value)) ? 'ahorro' : 'dia_a_dia',
           moneda: moneda(row.getCell('H').value),
           saldo_inicial: numero(row.getCell('I').value) ?? 0,
+          // Columna J: límite de descubierto (solo en los Excel exportados por la app).
+          limite_descubierto: (numero(row.getCell('J').value) ?? 0) > 0 ? numero(row.getCell('J').value) : null,
           orden: datos.cuentas.length,
           archivada: false,
         };

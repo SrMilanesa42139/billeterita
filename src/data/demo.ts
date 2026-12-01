@@ -14,6 +14,7 @@ export function datosDemo(hoy: string): Datos {
   const tarjetas: Tarjeta[] = tarjetasIniciales();
   const saldos = [250000, 120000, 40000, 30000, 1500, 800, 1000000, 600000];
   cuentas.forEach((c, i) => (c.saldo_inicial = saldos[i]));
+  cuentas[0].limite_descubierto = 300000;
   const cat = (n: string) => categorias.find((c) => c.nombre === n)!;
   const cta = (n: string) => cuentas.find((c) => c.nombre === n)!;
   const [visa, master] = tarjetas;

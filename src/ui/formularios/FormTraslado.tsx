@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { ArrowDown, ChevronDown, CreditCard } from 'lucide-react';
 import { useApp } from '../estado';
-import { Etiqueta, IconoCirculo, InputMonto, cx } from '../componentes';
+import { Aviso, Etiqueta, IconoCirculo, InputMonto, cx } from '../componentes';
 import { IconoCuenta } from '../pantallas/Inicio';
 import { Descripcion, Formulario, SelectorFecha, useBorrarYVolver, useGuardarYVolver } from './comun';
 import { nuevoId } from '../../data/acciones';
@@ -10,6 +10,7 @@ import { fmtARS, fmtMesLargo, fmtMonto, fmtUSD } from '../../domain/dinero';
 import { mes } from '../../domain/fechas';
 import { NOMBRE_CLASE, claseTraslado, entraSugerido } from '../../domain/traslados';
 import { validarTraslado } from '../../domain/validaciones';
+import { avisoSaldo } from '../../domain/descubierto';
 import type { Cuenta, Traslado } from '../../domain/tipos';
 import { TIPOS_DOLAR } from '../../data/dolarApi';
 
@@ -107,6 +108,10 @@ export function FormTraslado() {
   }
 
   const saldoDe = (c: Cuenta) => saldos.cuentas.find((s) => s.cuenta.id === c.id)?.saldo ?? 0;
+  // Saldo de «Desde» después del traslado (si se edita, se descuenta primero el traslado original).
+  const saleAntes = original && original.desde_cuenta_id === desde && ctx.enPeriodo(mes(original.fecha)) ? original.sale : 0;
+  const saleAhora = ctx.enPeriodo(mes(fecha)) ? (sale ?? 0) : 0;
+  const aviso = cDesde && saleAhora > saleAntes ? avisoSaldo(cDesde, saldoDe(cDesde) + saleAntes - saleAhora) : null;
   const metasQueSuman = metas.filter((m) => m.estado !== 'cumplida' && (m.meta.cuenta_id === haciaCuentaId || (!m.meta.cuenta_id && cHacia?.tipo === 'ahorro')));
   const frase = {
     pasaste_a_ahorro: `Suma a tus ahorros${metasQueSuman.length ? ` y a la meta «${metasQueSuman[0].meta.nombre}»` : ''}.`,
@@ -246,6 +251,8 @@ export function FormTraslado() {
           )}
         </div>
       </div>
+
+      {aviso && <Aviso tono={aviso.tono}>{aviso.texto}</Aviso>}
 
       {cDesde && (cHacia || tHacia) && (
         <div className="flex items-start gap-3 rounded-[14px] bg-campo px-3.5 py-3">

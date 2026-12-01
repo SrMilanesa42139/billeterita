@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { Check, CreditCard } from 'lucide-react';
 import { useApp } from '../estado';
-import { Etiqueta, Fila, IconoCirculo, Pantalla, Tarjeta } from '../componentes';
+import { Barra, Etiqueta, Fila, IconoCirculo, Pantalla, Tarjeta } from '../componentes';
 import { IconoCuenta } from './Inicio';
 import { fmtARS, fmtDiaMes, fmtMesLargo, fmtMonto, fmtUSD } from '../../domain/dinero';
 import type { SaldoCuenta } from '../../domain/saldos';
@@ -21,7 +21,10 @@ export function SaldosPantalla() {
                 <p className="truncate text-[15px] font-semibold">
                   {s.cuenta.nombre} {s.cuenta.archivada && <Etiqueta>Archivada</Etiqueta>}
                 </p>
-                <p className="text-[12.5px] text-texto2">{s.cuenta.moneda === 'USD' ? 'Dólares' : 'Pesos'}</p>
+                <p className="text-[12.5px] text-texto2">
+                  {s.cuenta.moneda === 'USD' ? 'Dólares' : 'Pesos'}
+                  {s.limiteDescubierto ? ` · descubierto de ${fmtMonto(s.limiteDescubierto, s.cuenta.moneda)}` : ''}
+                </p>
               </div>
               <div className="text-right">
                 <p className={`text-[16px] font-bold tabular ${s.saldo < 0 ? 'text-gasto' : ''}`}>{fmtMonto(s.saldo, s.cuenta.moneda)}</p>
@@ -44,6 +47,7 @@ export function SaldosPantalla() {
                 <dd className="font-semibold text-gasto tabular">{fmtMonto(s.salio, s.cuenta.moneda)}</dd>
               </div>
             </dl>
+            <EstadoDescubierto s={s} />
           </button>
         ))}
       </div>
@@ -59,6 +63,7 @@ export function SaldosPantalla() {
             <p className="text-[14px] text-sobre-primario">
               {saldos.total.dolares != null ? fmtUSD(saldos.total.dolares) : ''} · dólar {fmtARS(ctx.dolarHoy)} · desde {fmtMesLargo(ctx.mesInicio)}
             </p>
+            {saldos.total.descubiertoPesos > 0 && <p className="text-[13px] text-sobre-primario">Ya descuenta {fmtARS(saldos.total.descubiertoPesos)} de descubierto</p>}
             <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
               <div className="rounded-[12px] bg-white/12 px-3 py-2">
                 <p className="text-sobre-primario">Día a día</p>
@@ -105,5 +110,25 @@ export function SaldosPantalla() {
         </div>
       </div>
     </Pantalla>
+  );
+}
+
+/** Uso del descubierto (o aviso si la cuenta está en negativo sin tenerlo). */
+function EstadoDescubierto({ s }: { s: SaldoCuenta }) {
+  if (s.descubiertoUsado <= 0) return null;
+  const f = (n: number) => fmtMonto(n, s.cuenta.moneda);
+  if (!s.limiteDescubierto) {
+    return <p className="mt-2 rounded-[12px] bg-aviso-suave px-3 py-2 text-[12.5px] font-semibold text-aviso">En negativo y sin descubierto: revisá si falta cargar algún ingreso.</p>;
+  }
+  return (
+    <div className="mt-2 rounded-[12px] bg-campo px-3 py-2">
+      <div className="mb-1.5 flex justify-between text-[12px] font-semibold">
+        <span className={s.excedido ? 'text-gasto' : 'text-aviso'}>{s.excedido ? 'Te pasaste del descubierto' : 'En descubierto'}</span>
+        <span className="tabular">
+          {f(s.descubiertoUsado)} de {f(s.limiteDescubierto)}
+        </span>
+      </div>
+      <Barra valor={s.descubiertoUsado / s.limiteDescubierto} tono={s.excedido ? 'gasto' : 'aviso'} etiqueta={`Descubierto usado de ${s.cuenta.nombre}`} />
+    </div>
   );
 }

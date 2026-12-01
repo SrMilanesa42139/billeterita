@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useApp } from '../estado';
-import { Campo, MontoGrande, Segmentado, Select } from '../componentes';
+import { Aviso, Campo, MontoGrande, Segmentado, Select } from '../componentes';
 import { ChipsCategorias, Descripcion, Formulario, SelectorFecha, recordarCuenta, ultimaCuenta, useBorrarYVolver, useGuardarYVolver } from './comun';
 import { nuevoId } from '../../data/acciones';
 import { fmtARS, fmtMes, fmtMonto } from '../../domain/dinero';
 import { mes, sumarDias } from '../../domain/fechas';
 import { validarMovimiento } from '../../domain/validaciones';
+import { avisoSaldo } from '../../domain/descubierto';
 import type { Movimiento, TipoCategoria } from '../../domain/tipos';
 
 /** Cargar gasto o ingreso (el control de arriba cambia entre los dos). */
@@ -52,6 +53,8 @@ export function FormMovimiento() {
       : 0;
   const efectoNuevo = ctx.enPeriodo(mes(fecha)) ? (tipo === 'ingreso' ? 1 : -1) * (monto ?? 0) : 0;
   const despues = saldo ? saldo.saldo - efectoOriginal + efectoNuevo : 0;
+  // Solo avisa si este movimiento hace bajar el saldo (un ingreso nunca dispara el aviso).
+  const aviso = saldo && efectoNuevo - efectoOriginal < 0 ? avisoSaldo(saldo.cuenta, despues) : null;
   const nombreTipo = tipo === 'ingreso' ? 'ingreso' : 'gasto';
 
   function cambiarTipo(t: TipoCategoria) {
@@ -116,6 +119,7 @@ export function FormMovimiento() {
           </Select>
         )}
       </Campo>
+      {aviso && <Aviso tono={aviso.tono}>{aviso.texto}</Aviso>}
       <SelectorFecha valor={fecha} onCambio={setFecha} />
       <Descripcion valor={descripcion} onCambio={setDescripcion} placeholder={tipo === 'ingreso' ? 'Ej.: sueldo de noviembre' : 'Ej.: compra semanal'} />
     </Formulario>

@@ -11,7 +11,7 @@ const HOY = '2026-11-28';
 function resumenDe(r: ReturnType<typeof calcularTodo>) {
   return {
     total: r.saldos.total.pesos,
-    cuentas: r.saldos.cuentas.map((s) => [s.cuenta.nombre, s.saldo]),
+    cuentas: r.saldos.cuentas.map((s) => [s.cuenta.nombre, s.saldo, s.limiteDescubierto]),
     resumen: r.resumen.map((m) => [m.mes, m.ingresos, m.gastos, m.ahorroNeto]),
     proyeccion: Math.round(r.proyeccion.totales.teSobraria * 100) / 100,
     metas: r.metas.map((m) => [m.meta.nombre, m.estado]),

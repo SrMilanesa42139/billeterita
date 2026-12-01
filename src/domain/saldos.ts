@@ -4,6 +4,7 @@ import { mes, sumarMeses } from './fechas';
 import { sumar } from './dinero';
 import { infoMovimiento } from './movimientos';
 import { infoTraslado } from './traslados';
+import { descubiertoDe } from './descubierto';
 
 export interface SaldoCuenta {
   cuenta: Cuenta;
@@ -19,6 +20,12 @@ export interface SaldoCuenta {
   variacionPromedio: number;
   variacionPesos: number;
   variacionDolares: number;
+  /** Límite de descubierto (null = la cuenta no tiene). */
+  limiteDescubierto: number | null;
+  /** Cuánto descubierto se está usando hoy (moneda de la cuenta; 0 si el saldo es positivo). */
+  descubiertoUsado: number;
+  /** Saldo negativo sin descubierto, o por debajo del límite. */
+  excedido: boolean;
 }
 
 export interface Totales {
@@ -26,6 +33,8 @@ export interface Totales {
   dolares: number | null;
   variacionPesos: number;
   variacionDolares: number;
+  /** Descubierto usado, en pesos (ya está restado de «pesos»). */
+  descubiertoPesos: number;
 }
 
 export interface Saldos {
@@ -93,6 +102,7 @@ export function calcularSaldos(ctx: Contexto): Saldos {
       variacionPromedio,
       variacionPesos: usd ? variacionPromedio * dh : variacionPromedio,
       variacionDolares: usd ? variacionPromedio : dh ? variacionPromedio / dh : 0,
+      ...descubiertoDe(c, saldo),
     };
   });
 
@@ -101,6 +111,7 @@ export function calcularSaldos(ctx: Contexto): Saldos {
     dolares: dh ? xs.reduce((s, x) => s + (x.enDolares ?? 0), 0) : null,
     variacionPesos: xs.reduce((s, x) => s + x.variacionPesos, 0),
     variacionDolares: xs.reduce((s, x) => s + x.variacionDolares, 0),
+    descubiertoPesos: sumar(xs.map((x) => (x.cuenta.moneda === 'USD' ? x.descubiertoUsado * dh : x.descubiertoUsado))),
   });
   const diaADia = totales(cuentas.filter((x) => x.cuenta.tipo === 'dia_a_dia'));
   const ahorros = totales(cuentas.filter((x) => x.cuenta.tipo === 'ahorro'));
@@ -113,6 +124,7 @@ export function calcularSaldos(ctx: Contexto): Saldos {
       dolares: diaADia.dolares == null || ahorros.dolares == null ? null : diaADia.dolares + ahorros.dolares,
       variacionPesos: diaADia.variacionPesos + ahorros.variacionPesos,
       variacionDolares: diaADia.variacionDolares + ahorros.variacionDolares,
+      descubiertoPesos: sumar([diaADia.descubiertoPesos, ahorros.descubiertoPesos]),
     },
   };
 }

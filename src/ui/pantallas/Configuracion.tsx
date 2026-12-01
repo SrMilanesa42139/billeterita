@@ -8,6 +8,7 @@ import { borrar, guardar, guardarFilas, nuevoId } from '../../data/acciones';
 import { TIPOS_DOLAR, actualizarDolar } from '../../data/dolarApi';
 import { fmtARS, fmtMes, fmtMonto } from '../../domain/dinero';
 import { validarDolar } from '../../domain/validaciones';
+import { tieneDescubierto } from '../../domain/descubierto';
 import type { Ajustes, Categoria, Cuenta, DolarMensual, Tarjeta as TTarjeta, TipoCategoria } from '../../domain/tipos';
 
 export function Configuracion() {
@@ -72,6 +73,7 @@ export function Configuracion() {
                 sub={
                   <>
                     {c.tipo === 'ahorro' ? 'Ahorro' : 'Día a día'} · {c.moneda === 'USD' ? 'US$' : 'Pesos'} · al empezar {fmtMonto(c.saldo_inicial, c.moneda)}
+                    {tieneDescubierto(c) && ` · descubierto ${fmtMonto(c.limite_descubierto!, c.moneda)}`}
                     {c.archivada && ' · archivada'}
                   </>
                 }
@@ -229,11 +231,15 @@ function PieEditor({ existe, usada, archivada, onGuardar, onArchivar, onBorrar, 
 
 function EditorCuenta({ cuenta, usada, existe, onCerrar }: { cuenta: Cuenta; usada: boolean; existe: boolean; onCerrar: () => void }) {
   const [c, setC] = useState(cuenta);
+  const [conDescubierto, setConDescubierto] = useState(tieneDescubierto(cuenta));
   const [errores, setErrores] = useState<string[]>([]);
   const avisar = useAvisar();
   const ok = async (fila: Cuenta, texto: string) => {
-    if (!fila.nombre.trim()) return setErrores(['Poné un nombre.']);
-    await guardar('cuentas', { ...fila, nombre: fila.nombre.trim() });
+    const e: string[] = [];
+    if (!fila.nombre.trim()) e.push('Poné un nombre.');
+    if (conDescubierto && !((fila.limite_descubierto ?? 0) > 0)) e.push('Poné el límite del descubierto (mayor a 0).');
+    if (e.length) return setErrores(e);
+    await guardar('cuentas', { ...fila, nombre: fila.nombre.trim(), limite_descubierto: conDescubierto ? fila.limite_descubierto : null });
     avisar({ texto });
     onCerrar();
   };
@@ -247,9 +253,25 @@ function EditorCuenta({ cuenta, usada, existe, onCerrar }: { cuenta: Cuenta; usa
         ) : (
           <Segmentado etiqueta="Moneda" valor={c.moneda} onChange={(moneda) => setC({ ...c, moneda })} opciones={[{ valor: 'ARS', texto: 'Pesos' }, { valor: 'USD', texto: 'Dólares' }]} />
         )}
-        <Campo etiqueta="Saldo al empezar" ayuda="Lo que había al empezar el mes de inicio.">
-          {(id) => <InputMonto id={id} valor={c.saldo_inicial} onCambio={(n) => setC({ ...c, saldo_inicial: n ?? 0 })} />}
+        <Campo etiqueta="Saldo al empezar" ayuda="Lo que había al empezar el mes de inicio. Si arrancaste en descubierto, ponelo con «-» adelante.">
+          {(id) => <InputMonto id={id} permitirNegativo valor={c.saldo_inicial} onCambio={(n) => setC({ ...c, saldo_inicial: n ?? 0 })} />}
         </Campo>
+        <div className="flex flex-col gap-2 rounded-[14px] bg-campo p-3">
+          <p className="text-[13px] font-semibold text-texto2">¿Tiene descubierto?</p>
+          <Segmentado
+            etiqueta="Descubierto"
+            valor={conDescubierto ? 'si' : 'no'}
+            onChange={(v) => setConDescubierto(v === 'si')}
+            opciones={[{ valor: 'no', texto: 'No' }, { valor: 'si', texto: 'Sí' }]}
+          />
+          {conDescubierto ? (
+            <Campo etiqueta="Límite del descubierto" ayuda="Lo que el banco te deja quedar en negativo. La app te avisa si te pasás.">
+              {(id) => <InputMonto id={id} valor={c.limite_descubierto ?? null} onCambio={(n) => setC({ ...c, limite_descubierto: n })} placeholder="Ej.: 500.000" />}
+            </Campo>
+          ) : (
+            <p className="text-[12.5px] text-texto2">Si queda en negativo, la app te avisa (pero te deja guardar).</p>
+          )}
+        </div>
       </div>
       <PieEditor
         existe={existe}

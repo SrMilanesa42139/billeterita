@@ -12,6 +12,7 @@ import { db } from '../../data/db';
 import { actualizarDolar, haceCuanto, TIPOS_DOLAR, type UltimoDolar } from '../../data/dolarApi';
 import { sincronizar } from '../../data/sync';
 import type { Cuenta } from '../../domain/tipos';
+import type { SaldoCuenta } from '../../domain/saldos';
 
 export function Inicio() {
   const { calc, datos, hoy } = useApp();
@@ -52,6 +53,9 @@ export function Inicio() {
           <p className="text-[14px] text-sobre-primario">
             {saldos.total.dolares != null ? fmtUSD(saldos.total.dolares) : 'US$ —'} · en {ctx.cuentas.filter((c) => !c.archivada).length} cuentas
           </p>
+          {saldos.total.descubiertoPesos > 0 && (
+            <p className="mt-0.5 text-[13px] text-sobre-primario">Ya descuenta {fmtARS(saldos.total.descubiertoPesos)} de descubierto</p>
+          )}
           <ChipDolar />
         </div>
       </header>
@@ -163,8 +167,9 @@ export function Inicio() {
                   key={s.cuenta.id}
                   icono={<IconoCuenta cuenta={s.cuenta} />}
                   titulo={s.cuenta.nombre}
-                  sub={`${s.cuenta.moneda === 'USD' ? 'Dólares' : 'Pesos'} · día a día`}
+                  sub={subCuenta(s)}
                   derecha={<span className={s.saldo < 0 ? 'text-gasto' : undefined}>{fmtMonto(s.saldo, s.cuenta.moneda)}</span>}
+                  derechaSub={s.descubiertoUsado > 0 ? <Etiqueta tono={s.excedido ? 'gasto' : 'aviso'}>{s.excedido ? (s.limiteDescubierto ? 'Pasado del límite' : 'Sin descubierto') : 'En descubierto'}</Etiqueta> : undefined}
                 />
               ))}
               <Fila
@@ -198,6 +203,13 @@ export function Inicio() {
       </div>
     </div>
   );
+}
+
+/** Subtítulo de la cuenta: tipo y, si usa descubierto, cuánto de cuánto. */
+function subCuenta(s: SaldoCuenta): string {
+  const base = `${s.cuenta.moneda === 'USD' ? 'Dólares' : 'Pesos'} · día a día`;
+  if (s.descubiertoUsado > 0 && s.limiteDescubierto) return `Descubierto: ${fmtMonto(s.descubiertoUsado, s.cuenta.moneda)} de ${fmtMonto(s.limiteDescubierto, s.cuenta.moneda)}`;
+  return base;
 }
 
 function nombresAhorro(nombres: string[]): string {

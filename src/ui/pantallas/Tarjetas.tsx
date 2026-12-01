@@ -197,6 +197,9 @@ function CuotaDelMes({ c, info, onPagar }: { c: CompraTarjeta; info: InfoCompra;
         <Etiqueta tono="ingreso">
           <Check size={12} aria-hidden /> Debitada
         </Etiqueta>
+      ) : info.debito ? (
+        // Los débitos automáticos de tarjeta se pagan solo con el resumen de la tarjeta.
+        <span className="shrink-0 text-[12.5px] font-semibold text-texto2">Va con el resumen</span>
       ) : (
         <button type="button" onClick={onPagar} className="min-h-9 shrink-0 rounded-full border border-primario px-3 text-[13px] font-bold text-primario active:scale-95">
           Cuota debitada

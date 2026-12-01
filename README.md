@@ -58,6 +58,19 @@ Otros comandos:
 - **Sin conexión:** podés cargar igual; se sincroniza cuando vuelve internet (en el iPhone, mientras la app está abierta). Arriba en Inicio ves «Al día», «n cambios pendientes» o «Sin conexión».
 - **Tirar hacia abajo** en Inicio sincroniza y actualiza el dólar.
 
+## Notificaciones de débitos (opcional)
+
+Los **débitos automáticos de cuenta** con día cargado avisan el día anterior y el día del débito, aunque la app esté cerrada. Para activarlo, una sola vez:
+
+1. `node scripts/generar-claves-push.mjs` → crea `.env.push.local` (no se sube al repo) con las claves.
+2. Supabase → **SQL Editor**: correr `supabase/migrations/0006_debitos_cuenta_y_avisos.sql`.
+3. Supabase → **Edge Functions → Deploy a new function → Via editor**: nombre `avisos-debitos`, pegar `supabase/functions/avisos-debitos/index.ts` → **Deploy**. En los detalles de la función, **desactivar «Verify JWT»** (la función valida sola).
+4. Supabase → **Edge Functions → Secrets**: cargar `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` y `CRON_SECRET` (los valores están en `.env.push.local`).
+5. GitHub → **Settings → Secrets and variables → Actions**: variable `VITE_VAPID_PUBLIC_KEY` y secreto `CRON_SECRET` (mismo valor que en Supabase).
+6. En el iPhone (app instalada, iOS 16.4 o más): **Más → Débitos automáticos → Activar avisos** → **Probar**.
+
+El workflow `avisos-debitos.yml` llama a la función todos los días a las 8:00 (hora de Argentina).
+
 ## Respaldo
 
 **Más → Respaldo → Exportar a Excel** cada tanto. El Excel tiene las mismas hojas que la planilla original y se puede volver a importar. También podés exportar/importar JSON, o **importar tu planilla** «Control_Gastos_Personales.xlsx» actual.

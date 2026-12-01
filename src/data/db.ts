@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
-  Ajustes, Categoria, CompraTarjeta, Cuenta, DolarMensual, Fijo, Meta, Movimiento, NombreTabla, Tarjeta, Traslado, Base,
+  Ajustes, Categoria, CompraTarjeta, Cuenta, DebitoCuenta, DolarMensual, Fijo, Meta, Movimiento, NombreTabla, Tarjeta, Traslado, Base,
 } from '../domain/tipos';
 import { TABLAS } from '../domain/tipos';
 
@@ -24,6 +24,7 @@ class BaseLocal extends Dexie {
   cuentas!: Table<Cuenta, string>;
   tarjetas!: Table<Tarjeta, string>;
   dolar_mensual!: Table<DolarMensual, string>;
+  debitos_cuenta!: Table<DebitoCuenta, string>;
   movimientos!: Table<Movimiento, string>;
   compras_tarjeta!: Table<CompraTarjeta, string>;
   traslados!: Table<Traslado, string>;
@@ -48,6 +49,8 @@ class BaseLocal extends Dexie {
       outbox: '++n, [tabla+id]',
       meta: 'clave',
     });
+    // v2: débitos automáticos de cuenta.
+    this.version(2).stores({ debitos_cuenta: 'id' });
   }
 }
 

@@ -134,17 +134,33 @@ export async function crearExcel(d: Datos, hoy = hoyLocal()): Promise<ArrayBuffe
   const mov = wb.addWorksheet('Movimientos');
   mov.getCell('A1').value = 'Movimientos';
   mov.getCell('A1').font = { bold: true, size: 16 };
-  encabezado(mov, 5, ['Fecha', 'Categoría', 'Descripción', 'Cuenta', 'Monto', 'Tipo', 'Monto en $']);
+  // Columna H (débito automático de cuenta) solo existe en los Excel exportados por la app.
+  encabezado(mov, 5, ['Fecha', 'Categoría', 'Descripción', 'Cuenta', 'Monto', 'Tipo', 'Monto en $', 'Débito automático']);
+  const nombreDebito = (id: string | null | undefined) => (id ? (r.ctx.debitos.find((d) => d.id === id)?.descripcion ?? null) : null);
   [...x.movimientos].sort((a, b) => (a.fecha < b.fecha ? -1 : 1)).forEach((m, i) => {
     const row = mov.getRow(6 + i);
     const cat = r.ctx.categoria.get(m.categoria_id);
     const cta = r.ctx.cuenta.get(m.cuenta_id);
     row.values = [fechaExcel(m.fecha), nombreCat(m.categoria_id), m.descripcion ?? '', nombreCta(m.cuenta_id), m.monto,
-      cat?.tipo === 'ingreso' ? 'Ingreso' : 'Gasto', cta?.moneda === 'USD' ? m.monto * r.ctx.dolar(`${m.fecha.slice(0, 7)}-01`) : m.monto];
+      cat?.tipo === 'ingreso' ? 'Ingreso' : 'Gasto', cta?.moneda === 'USD' ? m.monto * r.ctx.dolar(`${m.fecha.slice(0, 7)}-01`) : m.monto,
+      nombreDebito(m.debito_id)];
     row.getCell(1).numFmt = fmtFecha;
     row.getCell(7).numFmt = fmtPesos;
   });
   mov.columns.forEach((c, i) => (c.width = [12, 22, 30, 28, 14, 10, 14][i] ?? 12));
+
+  // ---------- Débitos automáticos de cuenta ----------
+  const db = wb.addWorksheet('Débitos automáticos');
+  db.getCell('A1').value = 'Débitos automáticos de cuenta';
+  db.getCell('A1').font = { bold: true, size: 16 };
+  encabezado(db, 5, ['Qué es', 'Categoría', 'Cuenta', 'Monto por mes', 'Día de débito', 'Desde', 'Hasta']);
+  (x.debitos_cuenta ?? []).forEach((d, i) => {
+    const row = db.getRow(6 + i);
+    row.values = [d.descripcion, nombreCat(d.categoria_id), nombreCta(d.cuenta_id), d.monto, d.dia, fechaExcel(d.desde), fechaExcel(d.fin)];
+    row.getCell(6).numFmt = 'mmm yyyy';
+    row.getCell(7).numFmt = 'mmm yyyy';
+  });
+  db.columns.forEach((c, i) => (c.width = [24, 20, 28, 14, 12, 12, 12][i] ?? 12));
 
   // ---------- Tarjetas ----------
   const tj = wb.addWorksheet('Tarjetas');

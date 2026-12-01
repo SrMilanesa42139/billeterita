@@ -15,12 +15,14 @@ import { SaldosPantalla } from './ui/pantallas/Saldos';
 import { MetasPantalla } from './ui/pantallas/Metas';
 import { FijosPantalla } from './ui/pantallas/Fijos';
 import { TarjetasPantalla } from './ui/pantallas/Tarjetas';
+import { DebitosPantalla } from './ui/pantallas/Debitos';
 import { CuentaPantalla } from './ui/pantallas/Cuenta';
 import { FormMovimiento } from './ui/formularios/FormMovimiento';
 import { FormCompra } from './ui/formularios/FormCompra';
 import { FormTraslado } from './ui/formularios/FormTraslado';
 import { FormFijo } from './ui/formularios/FormFijo';
 import { FormMeta } from './ui/formularios/FormMeta';
+import { FormDebito } from './ui/formularios/FormDebito';
 import { Cargando } from './ui/pantallas/Cargando';
 const Configuracion = lazy(() => import('./ui/pantallas/Configuracion').then((m) => ({ default: m.Configuracion })));
 const Respaldo = lazy(() => import('./ui/pantallas/Respaldo').then((m) => ({ default: m.Respaldo })));
@@ -111,6 +113,7 @@ function ConDatos() {
           <Route path="metas" element={<MetasPantalla />} />
           <Route path="fijos" element={<FijosPantalla />} />
           <Route path="tarjetas" element={<TarjetasPantalla />} />
+          <Route path="debitos" element={<DebitosPantalla />} />
           <Route path="configuracion" element={<Configuracion />} />
           <Route path="respaldo" element={<Respaldo />} />
           <Route path="cuenta" element={<CuentaPantalla />} />
@@ -120,6 +123,7 @@ function ConDatos() {
         <Route path="cargar/traslado" element={<FormTraslado />} />
         <Route path="cargar/fijo" element={<FormFijo />} />
         <Route path="cargar/meta" element={<FormMeta />} />
+        <Route path="cargar/debito" element={<FormDebito />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>

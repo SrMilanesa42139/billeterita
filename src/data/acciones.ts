@@ -51,13 +51,14 @@ export async function deshacer(nombre: NombreTabla, id: string, anterior: Base |
 
 /** Lee todos los datos locales (incluye borrados; el motor los filtra). */
 export async function leerDatos(): Promise<Datos> {
-  const [ajustes, categorias, cuentas, tarjetas, dolar_mensual, movimientos, compras_tarjeta, traslados, fijos, metas] =
+  const [ajustes, categorias, cuentas, tarjetas, dolar_mensual, debitos_cuenta, movimientos, compras_tarjeta, traslados, fijos, metas] =
     await Promise.all([
       db.ajustes.toArray(),
       db.categorias.toArray(),
       db.cuentas.toArray(),
       db.tarjetas.toArray(),
       db.dolar_mensual.toArray(),
+      db.debitos_cuenta.toArray(),
       db.movimientos.toArray(),
       db.compras_tarjeta.toArray(),
       db.traslados.toArray(),
@@ -66,7 +67,7 @@ export async function leerDatos(): Promise<Datos> {
     ]);
   return {
     ajustes: ajustes.filter((a) => !a.deleted_at).sort((a, b) => (a.updated_at ?? '') < (b.updated_at ?? '') ? 1 : -1)[0] ?? null,
-    categorias, cuentas, tarjetas, dolar_mensual, movimientos, compras_tarjeta, traslados, fijos, metas,
+    categorias, cuentas, tarjetas, dolar_mensual, debitos_cuenta, movimientos, compras_tarjeta, traslados, fijos, metas,
   };
 }
 
@@ -85,7 +86,8 @@ export async function reemplazarTodo(nuevos: Datos): Promise<void> {
       }
       continue;
     }
-    const filas = (nuevos[t] as Base[]).map((f) => ({ ...f, deleted_at: null, user_id: undefined }));
+    // Los respaldos viejos pueden no traer alguna tabla nueva (por ejemplo, débitos de cuenta).
+    const filas = ((nuevos[t] ?? []) as Base[]).map((f) => ({ ...f, deleted_at: null, user_id: undefined }));
     const ids = new Set(filas.map((f) => f.id));
     const aBorrar = (actuales[t] as Base[]).filter((f) => !f.deleted_at && !ids.has(f.id)).map((f) => ({ ...f, deleted_at: ahora() }));
     await guardarFilas(t, [...filas, ...aBorrar]);
@@ -102,6 +104,7 @@ export function datosParaExportar(d: Datos): Datos {
     cuentas: vivos(d.cuentas),
     tarjetas: vivos(d.tarjetas),
     dolar_mensual: vivos(d.dolar_mensual),
+    debitos_cuenta: vivos(d.debitos_cuenta ?? []),
     movimientos: vivos(d.movimientos),
     compras_tarjeta: vivos(d.compras_tarjeta),
     traslados: vivos(d.traslados),

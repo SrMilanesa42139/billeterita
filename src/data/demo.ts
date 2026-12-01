@@ -1,7 +1,7 @@
 // Datos inventados para probar la app en «modo local» (sin cuenta de Supabase).
 // Se generan relativos a hoy: 3 meses terminados + el mes en curso.
 
-import type { Categoria, CompraTarjeta, Cuenta, Datos, Fijo, Meta, Movimiento, Tarjeta, Traslado, DolarMensual } from '../domain/tipos';
+import type { Categoria, CompraTarjeta, Cuenta, Datos, DebitoCuenta, Fijo, Meta, Movimiento, Tarjeta, Traslado, DolarMensual } from '../domain/tipos';
 import { sumarMeses, mes as mesDe } from '../domain/fechas';
 import { categoriasIniciales, cuentasIniciales, tarjetasIniciales } from './iniciales';
 import { nuevoId } from './acciones';
@@ -82,6 +82,18 @@ export function datosDemo(hoy: string): Datos {
     { id: nuevoId(), concepto: 'Nube', categoria_id: cat('Suscripciones').id, moneda: 'USD', monto: 20, frecuencia: 'mensual', primer_mes: null },
   ];
   const anio = Number(hoy.slice(0, 4));
+  // Débitos automáticos de cuenta: la luz (día 10) y el seguro (día 28).
+  const debitos_cuenta: DebitoCuenta[] = [
+    { id: nuevoId(), descripcion: 'Luz', categoria_id: cat('Servicios').id, cuenta_id: b1.id, monto: 48000, dia: 10, desde: inicio, fin: null },
+    { id: nuevoId(), descripcion: 'Seguro del auto', categoria_id: cat('Auto').id, cuenta_id: b2.id, monto: 62000, dia: 28, desde: inicio, fin: null },
+  ];
+  for (let i = 0; i < 3; i++) {
+    const m = sumarMeses(inicio, i);
+    for (const d of debitos_cuenta) {
+      movimientos.push({ id: nuevoId(), fecha: dia(m, d.dia!), categoria_id: d.categoria_id, cuenta_id: d.cuenta_id, monto: d.monto, descripcion: d.descripcion, debito_id: d.id });
+    }
+  }
+
   const metas: Meta[] = [
     { id: nuevoId(), nombre: 'Viaje a Brasil', cuenta_id: usdEf.id, moneda: 'USD', objetivo: 3000, fecha_limite: `${anio + 1}-07-31` },
     { id: nuevoId(), nombre: 'Fondo de emergencia', cuenta_id: pf.id, moneda: 'ARS', objetivo: 2500000, fecha_limite: `${anio + 1}-06-30` },
@@ -90,7 +102,7 @@ export function datosDemo(hoy: string): Datos {
 
   const datos: Datos = {
     ajustes: { id: nuevoId(), mes_inicio: inicio, meses_promedio: 3, nombre: null, dolar_auto: false, tipo_dolar: 'bolsa' },
-    categorias, cuentas, tarjetas, dolar_mensual, movimientos, compras_tarjeta, traslados, fijos, metas,
+    categorias, cuentas, tarjetas, dolar_mensual, debitos_cuenta, movimientos, compras_tarjeta, traslados, fijos, metas,
   };
   // Los resúmenes de los meses anteriores se pagaron completos (si no, quedaría «saldo anterior»).
   const ctx = crearContexto(datos, hoy);

@@ -35,6 +35,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Notificaciones de débitos (eventos push y clic), en public/push-sw.js.
+        importScripts: ['push-sw.js'],
         // Solo la fuente latina (las demás no se usan en español).
         globPatterns: ['**/*.{js,css,html,svg,png}', '**/inter-latin-*.woff2'],
         navigateFallback: `${BASE}index.html`,

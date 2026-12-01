@@ -15,6 +15,7 @@ import { sincronizar } from '../../data/sync';
 import type { Cuenta } from '../../domain/tipos';
 import type { SaldoCuenta } from '../../domain/saldos';
 import { HojaCuotaDebitada } from '../HojaCuotaDebitada';
+import { TarjetaDebitosInicio } from './Debitos';
 
 export function Inicio() {
   const { calc, datos, hoy } = useApp();
@@ -114,6 +115,8 @@ export function Inicio() {
               <p className="text-[14px] text-texto2">Empezás a registrar en {fmtMesLargo(ctx.mesInicio)}. Hasta entonces, los saldos son los iniciales.</p>
             )}
           </Tarjeta>
+
+          <TarjetaDebitosInicio />
 
           {/* Tarjetas */}
           {tarjetasMes.length > 0 && (

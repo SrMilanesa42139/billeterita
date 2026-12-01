@@ -46,7 +46,7 @@ export function Shell() {
             </button>
           </div>
           <Pestana a="/proyeccion" texto="Proyección" icono={<ChartLine size={23} aria-hidden />} />
-          <Pestana a="/mas" texto="Más" icono={<Ellipsis size={23} aria-hidden />} activoEn={['/mas', '/saldos', '/resumen', '/metas', '/fijos', '/tarjetas', '/configuracion', '/respaldo', '/cuenta']} />
+          <Pestana a="/mas" texto="Más" icono={<Ellipsis size={23} aria-hidden />} activoEn={['/mas', '/saldos', '/resumen', '/metas', '/fijos', '/tarjetas', '/debitos', '/configuracion', '/respaldo', '/cuenta']} />
         </div>
       </nav>
       <HojaCargar />

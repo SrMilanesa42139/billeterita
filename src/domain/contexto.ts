@@ -1,4 +1,4 @@
-import type { Categoria, CompraTarjeta, Cuenta, Datos, Fecha, Fijo, Meta, Mes, Movimiento, Tarjeta, Traslado, DolarMensual } from './tipos';
+import type { Categoria, CompraTarjeta, Cuenta, Datos, DebitoCuenta, Fecha, Fijo, Meta, Mes, Movimiento, Tarjeta, Traslado, DolarMensual } from './tipos';
 import { mes, mesesEntre } from './fechas';
 import { crearDolar } from './dolar';
 
@@ -21,6 +21,8 @@ export interface Contexto {
   compras: CompraTarjeta[];
   traslados: Traslado[];
   fijos: Fijo[];
+  /** Débitos automáticos de cuenta. */
+  debitos: DebitoCuenta[];
   metas: Meta[];
   categoria: Map<string, Categoria>;
   cuenta: Map<string, Cuenta>;
@@ -58,6 +60,7 @@ export function crearContexto(datos: Datos, hoy: Fecha): Contexto {
     compras: vivos(datos.compras_tarjeta),
     traslados: vivos(datos.traslados),
     fijos: vivos(datos.fijos),
+    debitos: vivos(datos.debitos_cuenta ?? []),
     metas: vivos(datos.metas),
     categoria: new Map(categorias.map((c) => [c.id, c])),
     cuenta: new Map(cuentas.map((c) => [c.id, c])),

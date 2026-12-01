@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, CreditCard } from 'lucide-react';
+import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronRight, CreditCard, Repeat } from 'lucide-react';
 import { Boton, Hoja, IconoCirculo } from '../componentes';
 import { useApp } from '../estado';
 import { fmtMonto } from '../../domain/dinero';
@@ -53,6 +53,7 @@ export function HojaCargar() {
         <Opcion tono="ingreso" icono={<ArrowUp size={20} />} titulo="Ingreso" sub="Sueldo, trabajos extra, intereses…" onClick={() => ir('/cargar/movimiento?tipo=ingreso')} />
         <Opcion tono="info" icono={<CreditCard size={20} />} titulo="Compra con tarjeta" sub="En 1 pago o en cuotas" onClick={() => ir('/cargar/compra')} />
         <Opcion tono="traslado" icono={<ArrowLeftRight size={20} />} titulo="Traslado" sub="Sacar efectivo, comprar dólares, pagar la tarjeta" onClick={() => ir('/cargar/traslado')} />
+        <Opcion tono="traslado" icono={<Repeat size={20} />} titulo="Débito automático de cuenta" sub="Luz, gas, seguro… todos los meses" onClick={() => ir('/cargar/debito')} />
       </div>
       {recientes.length > 0 && (
         <div className="mt-4">

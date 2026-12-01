@@ -14,6 +14,9 @@ Fuentes de verdad: `Especificacion_App_Mis_Gastos.pdf` (datos y cálculos, manda
   - Débito automático en tarjeta (`compras_tarjeta.debito_automatico`, `fin`): mismo monto todos los meses, sin fin.
   - R6 arrastra lo no pagado: `falta = saldo anterior (cuotas − pagos de meses previos desde mes_inicio) + cuotas del mes − pagado`. Antes cada mes se miraba solo.
   - «Cuota debitada»: atajo que crea un traslado «Pago de tarjeta» (resumen o cuota de una compra con `traslados.compra_id`), desde la cuenta fija `tarjetas.cuenta_debito_id`, siempre con confirmación.
+  - Los débitos automáticos de tarjeta se pagan solo con el resumen (sin botón propio).
+  - Débitos automáticos de cuenta (`debitos_cuenta`, `movimientos.debito_id`): no descuentan solos; «Debitado» crea el gasto. La proyección suma cuotas + débitos de cuenta como compromisos de cada mes.
+  - Notificaciones push: `push_suscripciones`, `public/push-sw.js` (importScripts del SW), función `supabase/functions/avisos-debitos` (Deno, web-push) y workflow diario `avisos-debitos.yml`. Claves en `.env.push.local` (nunca al repo).
 - Cambios con columnas nuevas: primero correr la migración en Supabase, después publicar.
 
 ## Arquitectura

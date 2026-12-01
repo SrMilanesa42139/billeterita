@@ -4,7 +4,7 @@
 
 import type ExcelJS from 'exceljs';
 import type {
-  Categoria, CompraTarjeta, Cuenta, Datos, DolarMensual, Fijo, Frecuencia, Meta, Movimiento, Tarjeta, Traslado,
+  Categoria, CompraTarjeta, Cuenta, Datos, DebitoCuenta, DolarMensual, Fijo, Frecuencia, Meta, Movimiento, Tarjeta, Traslado,
 } from '../domain/tipos.ts';
 
 export interface ResultadoPlanilla {
@@ -86,7 +86,7 @@ export function planillaADatos(wb: ExcelJS.Workbook): ResultadoPlanilla {
   };
 
   const datos: Datos = {
-    ajustes: null, categorias: [], cuentas: [], tarjetas: [], dolar_mensual: [],
+    ajustes: null, categorias: [], cuentas: [], tarjetas: [], dolar_mensual: [], debitos_cuenta: [],
     movimientos: [], compras_tarjeta: [], traslados: [], fijos: [], metas: [],
   };
   const catPorNombre = new Map<string, Categoria>();
@@ -168,6 +168,29 @@ export function planillaADatos(wb: ExcelJS.Workbook): ResultadoPlanilla {
     return c;
   };
 
+  // ---------- Débitos automáticos de cuenta (hoja opcional, solo en los Excel exportados por la app) ----------
+  const debPorNombre = new Map<string, DebitoCuenta>();
+  wb.worksheets.find((w) => clave(w.name) === clave('Débitos automáticos'))?.eachRow((row, r) => {
+    if (r < 6) return;
+    const descripcion = texto(row.getCell('A').value);
+    const monto = numero(row.getCell('D').value);
+    if (!descripcion && !monto) return;
+    const fila = `Débitos automáticos fila ${r}`;
+    const c = cat(texto(row.getCell('B').value), fila);
+    const k = cta(texto(row.getCell('C').value), fila);
+    const desde = fecha(row.getCell('F').value);
+    if (!descripcion || !monto || monto <= 0 || !c || !k || !desde) return;
+    const dia = numero(row.getCell('E').value);
+    const fin = fecha(row.getCell('G').value);
+    const d: DebitoCuenta = {
+      id: uuid(), descripcion, categoria_id: c.id, cuenta_id: k.id, monto,
+      dia: dia && dia >= 1 && dia <= 31 ? Math.round(dia) : null,
+      desde: mesDe(desde), fin: fin ? mesDe(fin) : null,
+    };
+    datos.debitos_cuenta.push(d);
+    debPorNombre.set(clave(descripcion), d);
+  });
+
   // ---------- Movimientos (A:E desde la fila 6) ----------
   const mov = hoja('Movimientos');
   mov?.eachRow((row, r) => {
@@ -188,6 +211,8 @@ export function planillaADatos(wb: ExcelJS.Workbook): ResultadoPlanilla {
       id: uuid(), fecha: f, categoria_id: c.id, cuenta_id: k.id, monto,
       descripcion: texto(row.getCell('C').value) || null,
     };
+    const deb = debPorNombre.get(clave(texto(row.getCell('H').value)));
+    if (deb) m.debito_id = deb.id;
     datos.movimientos.push(m);
   });
 

@@ -4,6 +4,7 @@ import { sumarMeses } from './fechas';
 import { sumar } from './dinero';
 import { valorFijo } from './fijos';
 import { cuotasPorCategoria, cuotasPorTarjeta } from './tarjetas';
+import { debitosPorCategoria } from './debitos';
 import type { MesResumen } from './resumen';
 import { promedios } from './resumen';
 
@@ -46,7 +47,12 @@ export interface Proyeccion {
 export function calcularProyeccion(ctx: Contexto, resumen: MesResumen[], plataHoy: number): Proyeccion {
   const meses = Array.from({ length: 12 }, (_, i) => sumarMeses(ctx.mesActual, i + 1));
   const prom = promedios(ctx, resumen);
-  const cuotasCat = meses.map((m) => cuotasPorCategoria(ctx, m));
+  // Compromisos de cada mes: cuotas de tarjeta + débitos automáticos de cuenta.
+  const cuotasCat = meses.map((m) => {
+    const total = new Map(cuotasPorCategoria(ctx, m));
+    for (const [cat, v] of debitosPorCategoria(ctx, m)) total.set(cat, (total.get(cat) ?? 0) + v);
+    return total;
+  });
   const conFijo = new Set(ctx.fijos.map((f) => f.categoria_id));
 
   const filas = (tipo: 'ingreso' | 'gasto'): FilaProyeccion[] =>

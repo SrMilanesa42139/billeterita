@@ -6,6 +6,7 @@ import { supabase } from '../../data/supabase';
 import { sincronizar } from '../../data/sync';
 import { db, vaciarBaseLocal } from '../../data/db';
 import { haceCuanto } from '../../data/dolarApi';
+import { PanelNotificaciones } from './Debitos';
 
 declare const __APP_VERSION__: string;
 
@@ -97,6 +98,8 @@ export function CuentaPantalla() {
             )}
           </Tarjeta>
         )}
+
+        {supabase && <PanelNotificaciones />}
 
         <Tarjeta titulo="App">
           <p className="text-[14px]">

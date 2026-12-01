@@ -18,6 +18,7 @@ export * from './saldos';
 export * from './descubierto';
 export * from './resumen';
 export * from './fijos';
+export * from './debitos';
 export * from './proyeccion';
 export * from './metas';
 export * from './validaciones';

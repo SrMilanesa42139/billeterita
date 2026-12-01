@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { BarChart3, CalendarClock, CreditCard, DatabaseBackup, Settings, Target, UserRound, Wallet } from 'lucide-react';
+import { BarChart3, CalendarClock, CreditCard, DatabaseBackup, Repeat, Settings, Target, UserRound, Wallet } from 'lucide-react';
 import { Fila, IconoCirculo, Pantalla, Tarjeta } from '../componentes';
 
 const OPCIONES = [
@@ -8,6 +8,7 @@ const OPCIONES = [
   { a: '/metas', titulo: 'Metas', sub: 'Tus objetivos de ahorro', icono: <Target size={20} />, tono: 'aviso' as const },
   { a: '/fijos', titulo: 'Fijos', sub: 'Lo que cobrás o pagás siempre', icono: <CalendarClock size={20} />, tono: 'traslado' as const },
   { a: '/tarjetas', titulo: 'Tarjetas', sub: 'Compras en cuotas y lo que falta pagar', icono: <CreditCard size={20} />, tono: 'info' as const },
+  { a: '/debitos', titulo: 'Débitos automáticos', sub: 'Luz, gas, seguro… y sus avisos', icono: <Repeat size={20} />, tono: 'traslado' as const },
 ];
 const AJUSTES = [
   { a: '/configuracion', titulo: 'Configuración', sub: 'Cuentas, categorías, tarjetas y dólar', icono: <Settings size={20} />, tono: 'info' as const },

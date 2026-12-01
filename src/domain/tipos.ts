@@ -69,6 +69,23 @@ export interface Movimiento extends Base {
   cuenta_id: string;
   monto: number;
   descripcion?: string | null;
+  /** Si es el cobro de un débito automático de cuenta («Debitado»). */
+  debito_id?: string | null;
+}
+
+/** Débito automático de una cuenta (luz, gas, seguro…): mismo monto todos los meses, se confirma con «Debitado». */
+export interface DebitoCuenta extends Base {
+  descripcion: string;
+  categoria_id: string;
+  cuenta_id: string;
+  /** Monto por mes, en la moneda de la cuenta. */
+  monto: number;
+  /** Día del mes en que se debita (1–31; null = sin fecha, no avisa). */
+  dia: number | null;
+  /** Primer mes que se debita. */
+  desde: Mes;
+  /** Último mes (null = sigue todos los meses). */
+  fin: Mes | null;
 }
 
 export interface CompraTarjeta extends Base {
@@ -123,6 +140,7 @@ export interface Datos {
   cuentas: Cuenta[];
   tarjetas: Tarjeta[];
   dolar_mensual: DolarMensual[];
+  debitos_cuenta: DebitoCuenta[];
   movimientos: Movimiento[];
   compras_tarjeta: CompraTarjeta[];
   traslados: Traslado[];
@@ -138,6 +156,7 @@ export const TABLAS: NombreTabla[] = [
   'cuentas',
   'tarjetas',
   'dolar_mensual',
+  'debitos_cuenta',
   'movimientos',
   'compras_tarjeta',
   'traslados',
@@ -152,6 +171,7 @@ export function datosVacios(): Datos {
     cuentas: [],
     tarjetas: [],
     dolar_mensual: [],
+    debitos_cuenta: [],
     movimientos: [],
     compras_tarjeta: [],
     traslados: [],

@@ -1,5 +1,5 @@
 import type { Contexto } from './contexto';
-import type { CompraTarjeta, DolarMensual, Fijo, Meta, Movimiento, Traslado } from './tipos';
+import type { CompraTarjeta, DebitoCuenta, DolarMensual, Fijo, Meta, Movimiento, Traslado } from './tipos';
 import { esFechaValida, mes } from './fechas';
 import { diaCierre, primeraCuota } from './tarjetas';
 import { fmtMes } from './dinero';
@@ -80,5 +80,20 @@ export function validarDolar(d: Partial<DolarMensual>): string[] {
   const e: string[] = [];
   if (!montoOk(d.valor)) e.push('El dólar tiene que ser mayor a 0.');
   validarFecha(d.mes, e);
+  return e;
+}
+
+export function validarDebito(d: Partial<DebitoCuenta>, ctx: Contexto): string[] {
+  const e: string[] = [];
+  if (!d.descripcion?.trim()) e.push('Poné qué es (ej.: Luz).');
+  if (!montoOk(d.monto)) e.push('El monto tiene que ser mayor a 0.');
+  if (!d.cuenta_id || !ctx.cuenta.has(d.cuenta_id)) e.push('Elegí la cuenta de la que se debita.');
+  const cat = d.categoria_id ? ctx.categoria.get(d.categoria_id) : undefined;
+  if (!cat) e.push('Elegí una categoría.');
+  else if (cat.tipo !== 'gasto') e.push('La categoría tiene que ser de gasto.');
+  if (d.dia != null && (!Number.isInteger(d.dia) || d.dia < 1 || d.dia > 31)) e.push('El día de débito va de 1 a 31.');
+  validarFecha(d.desde, e);
+  validarFecha(d.fin, e, false);
+  if (d.desde && d.fin && mes(d.fin) < mes(d.desde)) e.push('El último mes no puede ser anterior al primero.');
   return e;
 }
